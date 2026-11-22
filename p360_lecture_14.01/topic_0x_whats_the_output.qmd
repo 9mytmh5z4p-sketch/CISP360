@@ -1,0 +1,116 @@
+<!-- Topic 0x: What's the Output? (opening review of 13.02) -->
+<!-- Slides 4–7 -->
+
+# What's the Output?
+
+::: notes
+Slides 4–7
+
+Opening review of 13.02, about 10 minutes. Students work alone and write down an answer for each program before anyone talks. Then they compare with a neighbor, and only then reveal the answer slide. All four programs are in `cpp/whats_the_output.cpp`; run it to confirm.
+:::
+
+<!-- Slide 4 -->
+
+---
+
+## What's the Output? Programs 1 and 2 {.smaller}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+**Program 1**
+
+```{.cpp}
+int score = 80;
+int* ptr = &score;
+*ptr = 95;
+cout << score << " " << *ptr << endl;
+```
+:::
+
+::: {.column width="50%"}
+**Program 2**
+
+```{.cpp}
+int a = 5;
+int b = 10;
+int* ptr = &a;
+*ptr += 1;
+ptr = &b;
+*ptr += 1;
+cout << a << " " << b << endl;
+```
+:::
+
+::::
+
+- Write your answer down before you talk to anyone
+
+::: notes
+Program 1 reviews the address operator, dereferencing, and writing through a pointer. Program 2 reviews changing the target: the same `*ptr += 1` reaches a different variable after `ptr = &b`.
+:::
+
+<!-- Slide 5 -->
+
+---
+
+## What's the Output? Programs 3 and 4 {.smaller}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+**Program 3**
+
+```{.cpp}
+int count = 3;
+int* ptr = nullptr;
+if (ptr != nullptr) {
+    cout << "A ";
+}
+ptr = &count;
+if (ptr != nullptr) {
+    cout << *ptr << " ";
+}
+*ptr = *ptr * 2;
+cout << count << endl;
+```
+:::
+
+::: {.column width="50%"}
+**Program 4**
+
+```{.cpp}
+string first = "Ada";
+string second = "Grace";
+string* ptr = &first;
+cout << *ptr << " ";
+ptr = &second;
+*ptr = "Alan";
+cout << first << " " << second << endl;
+```
+:::
+
+::::
+
+::: notes
+Program 3 reviews `nullptr` and checking before dereferencing. Program 4 uses a `string` pointer, like the syntax sprint, and combines changing the target with writing through the pointer.
+:::
+
+<!-- Slide 6 -->
+
+---
+
+## What's the Output? Answers {.smaller}
+
+| Program | Output | Why |
+|---|---|---|
+| 1 | `95 95` | `*ptr = 95` writes to `score`; `score` and `*ptr` name the same `int` |
+| 2 | `6 11` | The first `*ptr += 1` changes `a`; after `ptr = &b`, the second changes `b` |
+| 3 | `3 6` | The first check fails, so `A` never prints; after `ptr = &count` the check passes |
+| 4 | `Ada Ada Alan` | `*ptr` reads `first`; after `ptr = &second`, `*ptr = "Alan"` replaces `Grace` |
+
+::: notes
+Ask who got each one right before explaining. Program 2 and Program 4 carry straight into today: a pointer is a variable with its own value, and changing that value changes which object `*ptr` reaches. That is the idea behind "Changing `ptr` Versus Changing `*ptr`" later today.
+:::
+
+<!-- Slide 7 -->

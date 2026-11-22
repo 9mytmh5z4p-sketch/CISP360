@@ -1,0 +1,82 @@
+<!-- Topic 2x: Coding Lab: Pointers and Functions -->
+<!-- Slides 46–49 -->
+
+# Coding Lab: Pointers and Functions
+
+::: notes
+Slides 46–49
+
+About 25 minutes. Part 1 builds the four functions; Part 2 breaks them on purpose.
+:::
+
+<!-- Slide 46 -->
+
+## Part 1: Send Pointers to Functions {.smaller}
+
+Write these four functions. Call the first three from `main` with `int exam = 85;` and `int quiz = 70;` and call `average` with `int scores[4] = {85, 70, 92, 78};`
+
+| Function | Job |
+|---|---|
+| `void showScore(const int* score)` | Display the `int` the pointer leads to |
+| `void addBonus(int* score, int bonus)` | Add `bonus` to the caller's score |
+| `void swapValues(int* a, int* b)` | Exchange the caller's two `int`s |
+| `double average(const int* scores, int size)` | Return the average of the caller's array |
+
+Expected output:
+
+```text
+Exam: 85
+Exam after bonus: 90
+After swap: exam = 70, quiz = 90
+Average: 81.25
+```
+
+::: notes
+Solution: `cpp/coding_lab_pointers.cpp`. Watch for students who pass `exam` instead of `&exam`, who forget the `*` inside the function, who write `swapValues` by swapping the pointers, and who compute `average` with integer division (81 instead of 81.25). Pass the array as `scores`, not `&scores`: the array name already decays to `int*`. Those three mistakes are exactly what Part 2 explores, so let them happen.
+:::
+
+<!-- Slide 47 -->
+
+---
+
+## Part 2: Break It {.smaller}
+
+Make **one** change at a time. **Predict** what will happen, then compile and run. Undo the change before the next one.
+
+| # | Change |
+|---|---|
+| 1 | Call `addBonus(exam, 5);` (no `&`) |
+| 2 | Inside `addBonus`, write `score += bonus;` (no `*`) |
+| 3 | Inside `swapValues`, swap the pointers: `int* temp = a; a = b; b = temp;` |
+| 4 | Inside `showScore`, add `*score = 0;` |
+| 5 | Call `addBonus(nullptr, 5);` |
+| 6 | Call `average(scores, 5);` (the array has 4 elements) |
+
+- For each change: Does it compile? Does it run? Is the output right?
+
+::: notes
+Give students about 10 minutes. Ask for predictions out loud before anyone compiles. Results are on the next slide; every one was tested with g++ (-Wall -Wextra).
+:::
+
+<!-- Slide 48 -->
+
+---
+
+## Break It: Answers to Slide 48 {.smaller}
+
+| # | What happened | Why |
+|---|---|---|
+| 1 | Compile error: invalid conversion from `int` to `int*` | The parameter needs an address, and `exam` is a value |
+| 2 | Compiles with **no warnings**; `exam` stays 85 | `score += bonus` moves the local pointer instead of changing the target |
+| 3 | Compiles; nothing is swapped | Changing `a` and `b` changes only the local copies (`ptr` versus `*ptr`) |
+| 4 | Compile error: assignment of read-only location | `const int*` lets the compiler enforce read-only access |
+| 5 | Crashes (segmentation fault) | `addBonus` requires a valid address; `nullptr` breaks its contract |
+| 6 | Compiles with **no warnings**; prints a garbage average that changes from run to run | The pointer carries no size; `average` reads past the end of the array (undefined behavior) |
+
+- Loud errors (1, 4, 5) are easy to find; silent ones (2, 3, 6) are why we predict, trace, and test
+
+::: notes
+Debrief order: start with 2, the most dangerous because the compiler gives no warning at all. Connect 6 to the first topic: the size must travel separately, and nothing checks it. Connect 3 to the "Changing `ptr` Versus Changing `*ptr`" slide and 5 to "When Is a Null Check Needed?": the fix for 5 is to keep the contract (pass a real address) or use a reference, not to add a null check everywhere. Exit status 139 on Linux and macOS means the program was stopped for an invalid memory access.
+:::
+
+<!-- Slide 49 -->

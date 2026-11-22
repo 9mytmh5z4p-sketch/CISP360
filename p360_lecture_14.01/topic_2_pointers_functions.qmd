@@ -1,0 +1,435 @@
+<!-- Topic 2: Pointers and Functions -->
+<!-- Slides 22–45 -->
+
+# Pointers and Functions
+<!-- Slide 22 -->
+
+## What Crosses the Function Boundary? {.smaller}
+
+- When a pointer is passed to a function, the address crosses the boundary.
+- The function gets its own pointer variable, but it may share access to the caller's object.
+
+::: notes
+Slides 22–45
+:::
+
+<!-- Slide 23 -->
+
+---
+
+## Where This Topic Goes
+
+1. **Pointer parameters:** sending addresses into functions to read and change the caller's data
+2. **`nullptr` across functions:** optional arguments and searches that can fail
+3. **Choosing a parameter:** value, reference, or pointer
+
+::: notes
+Signpost the three parts out loud. Part 2 begins at "Recall: `nullptr`" and Part 3 at "Pointer Parameters in a Prototype"; return to this list at each transition.
+:::
+
+<!-- Slide 24 -->
+
+---
+
+## Passing an Address
+
+- Passing a pointer means passing an address value into a pointer parameter.
+- The parameter can use that address to read or write the pointed-to object.
+
+```{.cpp}
+void printValue(const int* value);
+
+int score = 91;
+printValue(&score);
+```
+
+<!-- Slide 25 -->
+
+---
+
+## Anatomy of a Pointer Parameter
+
+```{.cpp}
+void addBonus(int* score);
+
+int main() {
+    int exam = 85;
+    addBonus(&exam);
+    return 0;
+}
+
+void addBonus(int* score) {
+    *score += 5;
+}
+```
+
+- `&exam` supplies the address.
+- `*score` accesses the caller's `exam`.
+
+::: notes
+Read the call aloud: "call `addBonus` with the address of `exam`." Inside the function, `*score` refers to `exam` for the duration of the call. Ask what would happen if `main` passed `exam` instead of `&exam`; the answer (a compile error) is the first break in today's coding lab.
+:::
+
+<!-- Slide 26 -->
+
+---
+
+## The Two Things to Track
+
+![](images/two_things_to_track.svg){fig-align="center" style="height: 290px; width: auto;"}
+
+- The pointer is passed by value.
+- The target may still be shared.
+
+::: notes
+Point to each frame. `score` lives in `addBonus` and holds a copy of an address; `exam` lives in `main`. The arrow is the only connection between them. This is 13.02's "the pointer has its own storage" idea, now split across two functions. When `addBonus` returns, its frame and `score` disappear, but `exam` keeps whatever was written through the pointer.
+:::
+
+<!-- Slide 27 -->
+
+---
+
+## Pointer Parameter Trace
+
+```{.cpp}
+int exam = 85;
+addBonus(&exam);
+cout << exam << "\n";
+```
+
+| Moment | `exam` | `score` inside function |
+|---|---:|---|
+| before call | 85 | does not exist |
+| during call | 85 | address of `exam` |
+| after `*score += 5` | 90 | address of `exam` |
+| after return | 90 | gone (destroyed with the function's frame) |
+
+- `score` holds the address of `exam` only while `addBonus` runs
+- `exam` keeps its new value after the call; the address never changes, only the target's value
+
+::: notes
+Trace row by row. Stress that `score` does not exist before the call or after it, while `exam` outlives the call with its new value. The address stored in `score` never changes; only the value at that address does.
+:::
+
+<!-- Slide 28 -->
+
+---
+
+## Read Through a Pointer
+
+```{.cpp}
+void printValue(const int* value) {
+    cout << "value: " << *value << "\n";
+}
+```
+
+- `const int*` means the function may read the target but not change the `int`
+- The caller must pass a valid address
+
+<!-- Slide 29 -->
+
+---
+
+## Write Through a Pointer
+
+```{.cpp}
+void resetScore(int* score) {
+    *score = 0;
+}
+```
+
+- Writing through `*score` changes the caller-owned object
+
+<!-- Slide 30 -->
+
+---
+
+## Predict the Output
+
+```{.cpp}
+void doubleValue(int* value) {
+    *value *= 2;
+}
+
+int main() {
+    int number = 12;
+    doubleValue(&number);
+    cout << number << "\n";
+    return 0;
+}
+```
+
+- What prints after the function returns?
+
+::: notes
+Answer: 24. `doubleValue` receives the address of `number`, so `*value *= 2` changes `number` itself.
+:::
+
+<!-- Slide 31 -->
+
+---
+
+## Changing `ptr` Versus Changing `*ptr` {.smaller}
+
+:::: {.columns}
+
+::: {.column width="42%"}
+```{.cpp}
+void changeBoth(int* ptr) {
+    *ptr = 99;
+    ptr = nullptr;
+}
+
+int value = 10;
+int* original = &value;
+changeBoth(original);
+```
+
+**After the call, what do `value` and `original` hold?**
+:::
+
+::: {.column width="58%"}
+::: {.fragment}
+![](images/ptr_vs_target.svg){style="width: 100%; height: auto;"}
+:::
+
+::: {.incremental}
+- `*ptr = 99` changes `value`.
+- `ptr = nullptr` changes only the local pointer copy.
+:::
+:::
+
+::::
+
+::: notes
+The most important slide in this topic. `ptr` is a local copy (the two-frames diagram), so assigning to it changes only the copy. Ask students to predict before revealing: afterward `value` is 99, and `original` still holds the address of `value`; it is not `nullptr`. The third break in the coding lab (swapping the pointers instead of the values) is this same mistake.
+:::
+
+<!-- Slide 32 -->
+
+---
+
+## Arrays as Pointer Parameters
+
+```{.cpp}
+int scores[3] = {88, 91, 76};
+
+printValues(scores, 3);   // correct
+printValues(scores, 5);   // broken contract: reads past the array
+```
+
+- An array argument arrives as a pointer to its first element, as in the first topic
+- The pointer says where the range begins; the size says where it ends
+
+<!-- Slide 33 -->
+
+---
+
+## Pointer Output Parameters
+
+```{.cpp}
+bool divide(int numerator, int denominator, double* result) {
+    if (denominator == 0) {
+        return false;
+    }
+    *result = static_cast<double>(numerator) / denominator;
+    return true;
+}
+```
+
+- The return value reports success; the pointer carries the answer back
+- The caller passes the address of a `double`: `divide(7, 2, &answer)`
+
+<!-- Slide 34 -->
+
+---
+
+## Multiple Outputs With Pointers
+
+```{.cpp}
+void findMinMax(const int* values, int size, int* minimum, int* maximum) {
+    *minimum = values[0];
+    *maximum = values[0];
+    for (int i = 1; i < size; i++) {
+        if (values[i] < *minimum) {
+            *minimum = values[i];
+        }
+        if (values[i] > *maximum) {
+            *maximum = values[i];
+        }
+    }
+}
+```
+
+- The caller passes `&low` and `&high`; one call fills both
+- The function requires `size > 0`
+
+<!-- Slide 35 -->
+
+---
+
+## Recall: `nullptr`
+
+- `nullptr` deliberately means "points to no object" (13.02)
+- Initialize every pointer with a valid address or `nullptr`
+- `if (ptr)` is shorthand for `if (ptr != nullptr)`
+- A null check is not a lifetime check: non-null does not prove the target is alive or in range
+
+::: notes
+One slide replaces the null-pointer basics students saw in 13.02 ("Initialize With `nullptr`", "Valid, Null, or Indeterminate?", "Check Before Dereferencing"). The new idea in this lecture is how `nullptr` works across a function boundary.
+:::
+
+<!-- Slide 36 -->
+
+---
+
+## When Is a Null Check Needed?
+
+- Recall from Week 5: a function's **contract** is what it requires from the caller and what it promises in return
+- **Check** when `nullptr` is part of the contract: an optional argument or a search that can fail
+- **Don't check** when the function requires a real object; require a valid address, or use a reference instead
+- A check for a case that cannot happen hides the contract instead of stating it
+
+::: notes
+This is why the functions earlier in this topic have no null checks: `printValue`, `resetScore`, `divide`, and `findMinMax` all require valid addresses. The next slides show the cases where `nullptr` is meaningful.
+:::
+
+<!-- Slide 37 -->
+
+---
+
+## Nullable Return Values
+
+```{.cpp}
+int* findValue(int* values, int size, int target) {
+    for (int i = 0; i < size; i++) {
+        if (values[i] == target) {
+            return &values[i];
+        }
+    }
+    return nullptr;
+}
+```
+
+- **Nullable** means allowed to be `nullptr`
+- Returning `nullptr` after the loop means no element matched: "not found"
+
+::: notes
+Walk the two exits. The `return` inside the loop hands back the matching element's address; reaching the end of the loop means nothing matched, so `nullptr` says "not found." Compare 12.01's `linearSearch`, which returned `-1`: the same idea, with a pointer instead of an index.
+:::
+
+<!-- Slide 38 -->
+
+---
+
+## Calling a Nullable Return Function
+
+```{.cpp}
+int values[5] = {12, 18, 25, 31, 44};
+int* found = findValue(values, 5, 25);
+
+if (found != nullptr) {
+    cout << "value: " << *found << "\n";
+    cout << "index: " << found - values << "\n";
+} else {
+    cout << "not found\n";
+}
+```
+
+- Check before dereferencing: the search may have failed
+- `found - values` is the index, using pointer subtraction from the first topic
+
+<!-- Slide 39 -->
+
+---
+
+## Required or Optional?
+
+```{.cpp}
+void addOneReference(int& value) {
+    value += 1;
+}
+
+void addOneIfPresent(int* value) {
+    if (value != nullptr) {
+        *value += 1;
+    }
+}
+```
+
+- Use a reference when the object is required: there is no null case to handle
+- Use a pointer when absence is meaningful, and check for it
+
+<!-- Slide 40 -->
+
+---
+
+## What Does `nullptr` Mean Here?
+
+```{.cpp}
+void showScore(const int* score) {
+    if (score == nullptr) {
+        cout << "score omitted\n";
+        return;
+    }
+    cout << *score << "\n";
+}
+```
+
+- The function's contract gives `nullptr` a specific meaning
+- Every nullable pointer needs one: "not found," "omitted," or "no current selection"
+
+<!-- Slide 41 -->
+
+---
+
+## Pointer Parameters in a Prototype
+
+```{.cpp}
+void printValues(const int* values, int size);
+void resetScore(int* score);
+bool divide(int numerator, int denominator, double* result);
+void printLabel(const string* label);
+```
+
+- `const` suggests read-only access.
+- A pointer suggests the target may be shared, optional, or range-like.
+
+<!-- Slide 42 -->
+
+---
+
+## Caller Responsibilities
+
+- Pass a valid address when the function requires one.
+- Pass `nullptr` only when the function contract allows it.
+- Keep pointer ranges paired with the correct boundary.
+
+<!-- Slide 43 -->
+
+---
+
+## Use the Least Powerful Parameter
+
+| Need | Prefer |
+|---|---|
+| Small input copied safely | Value |
+| Required read-only large object | `const` reference |
+| Required caller-visible change | Reference |
+| Optional object | Pointer |
+| Search may fail | Pointer return or index sentinel |
+| Raw array range | Pointer plus size or begin/end |
+
+- This is Sean Parent's "no raw pointers" in practice (13.02): reach for a pointer only when nothing weaker works
+
+<!-- Slide 44 -->
+
+---
+
+## Pointers and Functions Summary
+
+- Passing a pointer copies an address; changing `*ptr` changes the caller's object, changing `ptr` changes only the local copy
+- `nullptr` represents intentional absence; check for it only where the contract allows it
+- Use the least powerful parameter style that expresses the function's contract
+
+<!-- Slide 45 -->

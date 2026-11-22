@@ -1,8 +1,8 @@
 <!-- Topic 1: Arrays and Pointers -->
-<!-- Slides 4–17 -->
+<!-- Slides 8–21 -->
 
 # Arrays and Pointers
-<!-- Slide 4 -->
+<!-- Slide 8 -->
 
 ## Decay, Revisited {.smaller}
 
@@ -11,12 +11,12 @@
 - Today: what that pointer is, and what we can do with it
 
 ::: notes
-Slides 4–17
+Slides 8–21
 
 This one slide replaces the full decay review. Students already saw the decay definition, `sizeof` inside and outside a function, parameter brackets, passing the size, caller-visible mutation, and `const` array parameters in 12.01 (slides 12–19). Remind them briefly and move on to the pointer view.
 :::
 
-<!-- Slide 5 -->
+<!-- Slide 9 -->
 
 ---
 
@@ -32,7 +32,7 @@ cout << *first << "\n";       // 10
 - An array name used in an expression becomes a pointer to element `0`
 - This is the conversion we called decay in 12.01
 
-<!-- Slide 6 -->
+<!-- Slide 10 -->
 
 ---
 
@@ -50,7 +50,7 @@ cout << ptr << "\n";
 - The printed addresses may match
 - The types and the information carried do not match
 
-<!-- Slide 7 -->
+<!-- Slide 11 -->
 
 ---
 
@@ -65,14 +65,16 @@ cout << *(ptr + 1) << "\n";   // 20
 cout << *(ptr + 3) << "\n";   // 40
 ```
 
+![](images/pointer_arithmetic.svg){fig-align="center" style="height: 190px; width: auto;"}
+
 - `ptr + 1` is the address of the next element, not the next byte
 - The compiler scales each step by the size of the element type
 
 ::: notes
-[Graphic suggestion: four adjacent int cells with ptr, ptr + 1, ptr + 2, ptr + 3 arrows; label each step as sizeof(int) bytes.]
+The diagram uses example addresses. Real addresses differ from run to run, but consecutive `int` elements are always `sizeof(int)` bytes apart (usually 4), which is why `ptr + 1` lands exactly on the next element.
 :::
 
-<!-- Slide 8 -->
+<!-- Slide 12 -->
 
 ---
 
@@ -87,7 +89,7 @@ ptr[2]          // a pointer can use subscripts too
 - `a[i]` means `*(a + i)`
 - That is why a decayed array parameter can still use `values[i]`
 
-<!-- Slide 9 -->
+<!-- Slide 13 -->
 
 ---
 
@@ -106,7 +108,7 @@ cout << *ptr << "\n";     // 40
 - `++`, `--`, `+=`, and `-=` move a pointer by whole elements
 - The pointer must stay inside the array; moving outside it is undefined behavior
 
-<!-- Slide 10 -->
+<!-- Slide 14 -->
 
 ---
 
@@ -124,11 +126,31 @@ cout << (last - first) << "\n";   // 3 elements apart
 - Subtracting two pointers gives the distance in elements
 - Only compare pointers that point into the same array
 
-<!-- Slide 11 -->
+<!-- Slide 15 -->
 
 ---
 
-## Begin and End Pointers
+## Predict the Pointer Arithmetic
+
+```{.cpp}
+int values[5] = {3, 6, 9, 12, 15};
+int* a = values + 1;
+int* b = values + 4;
+```
+
+- What is `*a`?
+- What is `*(b - 1)`?
+- What is `b - a`?
+
+::: notes
+Answers: `*a` is 6, `*(b - 1)` is 12, and `b - a` is 3, the distance in elements, not bytes. Ask students to point at the cells before anyone answers.
+:::
+
+<!-- Slide 16 -->
+
+---
+
+## Begin and End Pointers {.smaller}
 
 ```{.cpp}
 int values[5] = {3, 6, 9, 12, 15};
@@ -137,14 +159,16 @@ const int* begin = values;
 const int* end = values + 5;
 ```
 
-- `begin` points to the first element.
-- `end` points one past the last element and is a boundary, not a value to read.
+![](images/begin_end.svg){fig-align="center" style="height: 210px; width: auto;"}
+
+- `begin` points to the first element; `end` points one past the last element and is a boundary, not a value to read.
+- Why one past the end? A loop can stop at `current != end` without ever reading outside the array, and `end - begin` is the number of elements (5).
 
 ::: notes
-[Graphic suggestion: show begin pointing to index 0 and end pointing just beyond index 4.]
+Point to the dashed cell: `values + 5` is a legal address to form and compare, but there is no element there to read. Ask: what is `end - begin`? (5, the size.) What would an empty range look like? (`begin == end`, so the loop body never runs.)
 :::
 
-<!-- Slide 12 -->
+<!-- Slide 17 -->
 
 ---
 
@@ -161,40 +185,32 @@ void printRange(const int* begin, const int* end) {
 - The loop stops at the boundary.
 - It never dereferences `end`.
 
-<!-- Slide 13 -->
+<!-- Slide 18 -->
 
 ---
 
-## Subarrays Without Copying
+## Subarrays Without Copying {.smaller}
 
 ```{.cpp}
 int values[6] = {10, 20, 30, 40, 50, 60};
 
-printValues(values, 6);
+printValues(values, 6);              // prints size elements starting at the pointer
 printValues(values + 2, 3);
-printRange(values + 1, values + 5);
+printRange(values + 1, values + 5);  // prints from begin up to, not including, end
 ```
 
-- A pointer can describe a smaller range inside a larger array.
+- **Predict:** which elements does each call print?
 
-<!-- Slide 14 -->
+::: {.fragment}
+- `10 20 30 40 50 60`, then `30 40 50`, then `20 30 40 50`
+- A pointer can describe a smaller range inside a larger array, with no copying.
+:::
 
----
+::: notes
+Give students a minute to write the three answers. `values + 2` starts at index 2 (30) and the size 3 covers indexes 2–4. `printRange(values + 1, values + 5)` starts at index 1 (20) and stops before index 5, so 60 is not printed.
+:::
 
-## Preserving the Full Array Type
-
-```{.cpp}
-void printFour(const int (&values)[4]) {
-    for (int value : values) {
-        cout << value << "\n";
-    }
-}
-```
-
-- A reference-to-array parameter preserves the array extent.
-- This is useful to recognize, but pointer-plus-size is the main pattern today.
-
-<!-- Slide 15 -->
+<!-- Slide 19 -->
 
 ---
 
@@ -205,9 +221,10 @@ void printFour(const int (&values)[4]) {
 | `const int* values, int size` | Simple read-only raw array |
 | `int* values, int size` | Caller-visible element changes |
 | `begin, end` | Subranges and pointer traversal |
+| `const array<int, N>&` | Fixed size known at compile time; the size travels with the type (13.01) |
 | `vector<int>&` | Resizable collection with size attached |
 
-<!-- Slide 16 -->
+<!-- Slide 20 -->
 
 ---
 
@@ -217,4 +234,4 @@ void printFour(const int (&values)[4]) {
 - Pointer arithmetic moves by whole elements, so `values[i]` is `*(values + i)`
 - A pointer plus a size, or a begin and end pair, describes a range without copying
 
-<!-- Slide 17 -->
+<!-- Slide 21 -->

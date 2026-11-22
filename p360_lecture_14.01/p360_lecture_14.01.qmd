@@ -1,12 +1,18 @@
 # Last Time
 
 ::: {.incremental}
-+ **Introduction to Pointers and Their Value in Modern Programming**
++ **Introduction to Pointers**
 + **Initializing and Using Pointers**
 :::
 
 ::: notes
 Recall that a pointer stores a typed address and that dereferencing reads or writes its target. This lecture connects pointers to arrays and pointer arithmetic, shows how programs represent absence, and treats pointer parameters as function-boundary contracts.
+
+Recall questions (ask before revealing the titles; answers in parentheses):
+
+1. After `int* ptr = &score;`, what is stored in `ptr`? (The address of `score`, not its value.)
+2. What does `*ptr = 95;` change, and what stays the same? (It changes `score`, the target; `ptr` still holds the same address.)
+3. A pointer has no valid target yet. What should it hold, and why? (`nullptr`, because it can be tested; an uninitialized pointer holds an unknown address that cannot.)
 :::
 
 <!-- Slide 2 -->
@@ -14,27 +20,27 @@ Recall that a pointer stores a typed address and that dereferencing reads or wri
 # Today's Agenda
 
 - Arrays and Pointers
-- Null Pointers
-- Passing Pointers
+- Pointers and Functions
 
 ::: notes
-The lecture moves from the pointer view of arrays and pointer arithmetic, to deliberate no-object states, to pointer parameters as interface design.
+The lecture moves from the pointer view of arrays and pointer arithmetic to pointers that cross function boundaries, including `nullptr` for optional arguments and failed searches.
 :::
 
 <!-- Slide 3 -->
 
+{{< include topic_0x_whats_the_output.qmd >}}
 {{< include topic_1_arrays_pointers.qmd >}}
-{{< include topic_2_null_pointers.qmd >}}
-{{< include topic_3_passing_pointers.qmd >}}
+{{< include topic_2_pointers_functions.qmd >}}
+{{< include topic_2x_coding_lab.qmd >}}
 
 # Key Takeaways
 
 - An array name becomes a pointer to its first element; pointer arithmetic moves by whole elements, and the size must travel separately
-- `nullptr` represents intentional absence and must have a documented meaning
-- Passing a pointer copies an address, while dereferencing it may share access to caller-owned data
+- Passing a pointer copies an address; dereferencing it reaches the caller's object
+- `nullptr` represents intentional absence; check for it only where the contract allows it
 - Use the least powerful parameter style that expresses the function's contract
 
-<!-- Slide 64 -->
+<!-- Slide 50 -->
 
 # Next Time
 
@@ -42,11 +48,11 @@ The lecture moves from the pointer view of arrays and pointer arithmetic, to del
 - Pseudodynamic memory on the stack and heap
 - Dynamic memory: resizing arrays
 
-<!-- Slide 65 -->
+<!-- Slide 51 -->
 
 # Appendix
 
-<!-- Slide 66 -->
+<!-- Slide 52 -->
 
 ---
 
@@ -57,7 +63,7 @@ The lecture moves from the pointer view of arrays and pointer arithmetic, to del
 - Use `const` for read-only access
 - Prefer containers when the size should travel with the data
 
-<!-- Slide 67 -->
+<!-- Slide 53 -->
 
 ---
 
@@ -68,7 +74,7 @@ The lecture moves from the pointer view of arrays and pointer arithmetic, to del
 - Comparing or subtracting pointers into different arrays
 - Passing a pointer with a size that exceeds the actual range
 
-<!-- Slide 68 -->
+<!-- Slide 54 -->
 
 ---
 
@@ -86,7 +92,7 @@ double average(const int* begin, const int* end) {
 }
 ```
 
-<!-- Slide 69 -->
+<!-- Slide 55 -->
 
 ---
 
@@ -96,7 +102,7 @@ double average(const int* begin, const int* end) {
 2. Write a function that receives begin and end pointers and returns the largest value in the range.
 3. Given `int* a = values + 1;` and `int* b = values + 4;`, predict `b - a`, `*a`, and `*(b - 1)`.
 
-<!-- Slide 70 -->
+<!-- Slide 56 -->
 
 ---
 
@@ -109,7 +115,7 @@ double average(const int* begin, const int* end) {
 - C++ reference to array preserve size
 - C++ multidimensional array decay
 
-<!-- Slide 71 -->
+<!-- Slide 57 -->
 
 ---
 
@@ -120,105 +126,39 @@ double average(const int* begin, const int* end) {
 - When is pointer-plus-size clearer than begin-and-end pointers?
 - What guarantee does a container reference preserve that a raw pointer cannot?
 
-<!-- Slide 72 -->
+<!-- Slide 58 -->
 
 ---
 
-## Null Pointers: Good Practices
-
-- Initialize every optional pointer with a valid address or `nullptr`
-- Test nullable pointers before `*ptr` and `ptr->member`
-- Prefer references when a function requires an object
-
-<!-- Slide 73 -->
-
----
-
-## Null Pointers: Common Mistakes
-
-- Treating an uninitialized pointer as though it were null
-- Assuming non-null automatically means live and in bounds
-- Using `nullptr` without documenting what absence means
-
-<!-- Slide 74 -->
-
----
-
-## Null Pointers: More Examples
-
-```{.cpp}
-const int* chooseLarger(const int* first, const int* second) {
-    if (first == nullptr) return second;
-    if (second == nullptr) return first;
-    return *first >= *second ? first : second;
-}
-```
-
-<!-- Slide 75 -->
-
----
-
-## Null Pointers: Practice Problems
-
-1. Write a search function that returns `nullptr` when a value is absent.
-2. Call the function and print either the matching index or `not found`.
-3. Redesign a required pointer parameter as a reference parameter.
-
-<!-- Slide 76 -->
-
----
-
-## Null Pointers: AI Search Terms
-
-- C++ nullptr type-safe null pointer
-- C++ nullable pointer parameter
-- C++ pointer Boolean conversion
-- C++ nullptr overload resolution
-- C++ null pointer versus dangling pointer
-
-<!-- Slide 77 -->
-
----
-
-## Null Pointers: Questions for Reflection
-
-- When should absence be represented by `nullptr`?
-- Why does a null check establish less than full pointer validity?
-- How does a nullable pointer change a function's contract for its caller?
-
-<!-- Slide 78 -->
-
----
-
-## Passing Pointers: Good Practices
+## Pointers and Functions: Good Practices
 
 - Use `const` when the function should not modify the pointed-to object
-- Check nullable parameters before dereferencing
 - Prefer references when the target is required
+- Use a pointer parameter or return when absence is meaningful, and document what `nullptr` means
+- Check for `nullptr` only where the contract allows it
 
-<!-- Slide 79 -->
+<!-- Slide 59 -->
 
 ---
 
-## Passing Pointers: Common Mistakes
+## Pointers and Functions: Common Mistakes
 
 - Forgetting that the pointer parameter itself is a local copy
 - Changing `ptr` when the intended change was `*ptr`
-- Returning the address of a local variable
+- Treating an uninitialized pointer as though it were null
+- Assuming non-null automatically means live and in bounds
 
-<!-- Slide 80 -->
+<!-- Slide 60 -->
 
 ---
 
-## Passing Pointers: More Examples
+## Pointers and Functions: More Examples
 
 ```{.cpp}
 bool getFirstPositive(const int* values, int size, int* result) {
     for (int i = 0; i < size; i++) {
         if (values[i] > 0) {
-            if (result != nullptr) {
-                *result = values[i];
-            }
+            *result = values[i];
             return true;
         }
     }
@@ -226,36 +166,36 @@ bool getFirstPositive(const int* values, int size, int* result) {
 }
 ```
 
-<!-- Slide 81 -->
+<!-- Slide 61 -->
 
 ---
 
-## Passing Pointers: Practice Problems
+## Pointers and Functions: Practice Problems
 
-1. Write a function that receives `const int* value` and prints it only when non-null.
-2. Write a function that receives `int* value` and sets the target to zero when non-null.
-3. Explain when the same function would be clearer with an `int&` parameter.
+1. Write `void resetScore(int* score)` and trace a call with `&exam`.
+2. Write a search function that returns `nullptr` when a value is absent, then print the matching index or `not found`.
+3. Redesign a required pointer parameter as a reference parameter and explain the change.
 
-<!-- Slide 82 -->
+<!-- Slide 62 -->
 
 ---
 
-## Passing Pointers: AI Search Terms
+## Pointers and Functions: AI Search Terms
 
-- C++ pointer parameters
-- C++ pointer passed by value
+- C++ pointer parameters passed by value
 - C++ const pointer parameter
-- C++ nullable pointer parameter
 - C++ output parameter pointer
+- C++ nullptr nullable pointer parameter
+- C++ null pointer versus dangling pointer
 
-<!-- Slide 83 -->
+<!-- Slide 63 -->
 
 ---
 
-## Passing Pointers: Questions for Reflection
+## Pointers and Functions: Questions for Reflection
 
 - What changes when a function assigns to `ptr` instead of `*ptr`?
-- What responsibilities does a caller accept when passing a pointer?
-- How does the function signature reveal whether a parameter is required, optional, read-only, or writable?
+- When should absence be represented by `nullptr`?
+- How does a function signature reveal whether a parameter is required, optional, read-only, or writable?
 
-<!-- Slide 84 -->
+<!-- Slide 64 -->

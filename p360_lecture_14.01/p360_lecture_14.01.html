@@ -209,11 +209,17 @@ Dr.&nbsp;Caleb Fowler
 <section id="last-time" class="title-slide slide level1 center">
 <h1>Last Time</h1>
 <ul>
-<li class="fragment"><strong>Introduction to Pointers and Their Value in Modern Programming</strong></li>
+<li class="fragment"><strong>Introduction to Pointers</strong></li>
 <li class="fragment"><strong>Initializing and Using Pointers</strong></li>
 </ul>
 <aside class="notes">
 <p>Recall that a pointer stores a typed address and that dereferencing reads or writes its target. This lecture connects pointers to arrays and pointer arithmetic, shows how programs represent absence, and treats pointer parameters as function-boundary contracts.</p>
+<p>Recall questions (ask before revealing the titles; answers in parentheses):</p>
+<ol type="1">
+<li>After <code>int* ptr = &amp;score;</code>, what is stored in <code>ptr</code>? (The address of <code>score</code>, not its value.)</li>
+<li>What does <code>*ptr = 95;</code> change, and what stays the same? (It changes <code>score</code>, the target; <code>ptr</code> still holds the same address.)</li>
+<li>A pointer has no valid target yet. What should it hold, and why? (<code>nullptr</code>, because it can be tested; an uninitialized pointer holds an unknown address that cannot.)</li>
+</ol>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -232,11 +238,10 @@ Dr.&nbsp;Caleb Fowler
 <h1>Today’s Agenda</h1>
 <ul>
 <li>Arrays and Pointers</li>
-<li>Null Pointers</li>
-<li>Passing Pointers</li>
+<li>Pointers and Functions</li>
 </ul>
 <aside class="notes">
-<p>The lecture moves from the pointer view of arrays and pointer arithmetic, to deliberate no-object states, to pointer parameters as interface design.</p>
+<p>The lecture moves from the pointer view of arrays and pointer arithmetic to pointers that cross function boundaries, including <code>nullptr</code> for optional arguments and failed searches.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -249,25 +254,53 @@ Dr.&nbsp;Caleb Fowler
           display:block!important;
       }</style></aside>
 <!-- Slide 3 -->
-<!-- Topic 1: Arrays and Pointers -->
-<!-- Slides 4–17 -->
+<!-- Topic 0x: What's the Output? (opening review of 13.02) -->
+<!-- Slides 4–7 -->
 </section>
 
 <section>
-<section id="arrays-and-pointers" class="title-slide slide level1 center">
-<h1>Arrays and Pointers</h1>
+<section id="whats-the-output" class="title-slide slide level1 center">
+<h1>What’s the Output?</h1>
+<aside class="notes">
+<p>Slides 4–7</p>
+<p>Opening review of 13.02, about 10 minutes. Students work alone and write down an answer for each program before anyone talks. Then they compare with a neighbor, and only then reveal the answer slide. All four programs are in <code>cpp/whats_the_output.cpp</code>; run it to confirm.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 4 -->
 </section>
-<section id="decay-revisited" class="slide level2 smaller">
-<h2>Decay, Revisited</h2>
+<section id="whats-the-output-programs-1-and-2" class="slide level2 smaller">
+<h2>What’s the Output? Programs 1 and 2</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p><strong>Program 1</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb1-1"><a href=""></a><span class="dt">int</span> score <span class="op">=</span> <span class="dv">80</span><span class="op">;</span></span>
+<span id="cb1-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> <span class="op">&amp;</span>score<span class="op">;</span></span>
+<span id="cb1-3"><a href=""></a><span class="op">*</span>ptr <span class="op">=</span> <span class="dv">95</span><span class="op">;</span></span>
+<span id="cb1-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> score <span class="op">&lt;&lt;</span> <span class="st">" "</span> <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> endl<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div><div class="column" style="width:50%;">
+<p><strong>Program 2</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb2-1"><a href=""></a><span class="dt">int</span> a <span class="op">=</span> <span class="dv">5</span><span class="op">;</span></span>
+<span id="cb2-2"><a href=""></a><span class="dt">int</span> b <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
+<span id="cb2-3"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> <span class="op">&amp;</span>a<span class="op">;</span></span>
+<span id="cb2-4"><a href=""></a><span class="op">*</span>ptr <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb2-5"><a href=""></a>ptr <span class="op">=</span> <span class="op">&amp;</span>b<span class="op">;</span></span>
+<span id="cb2-6"><a href=""></a><span class="op">*</span>ptr <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb2-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> a <span class="op">&lt;&lt;</span> <span class="st">" "</span> <span class="op">&lt;&lt;</span> b <span class="op">&lt;&lt;</span> endl<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div></div>
 <ul>
-<li>In 12.01, an array passed to a function decayed to a pointer to its first element</li>
-<li>The size did not travel with it, so we passed the size separately</li>
-<li>Today: what that pointer is, and what we can do with it</li>
+<li>Write your answer down before you talk to anyone</li>
 </ul>
 <aside class="notes">
-<p>Slides 4–17</p>
-<p>This one slide replaces the full decay review. Students already saw the decay definition, <code>sizeof</code> inside and outside a function, parameter brackets, passing the size, caller-visible mutation, and <code>const</code> array parameters in 12.01 (slides 12–19). Remind them briefly and move on to the pointer view.</p>
+<p>Program 1 reviews the address operator, dereferencing, and writing through a pointer. Program 2 reviews changing the target: the same <code>*ptr += 1</code> reaches a different variable after <code>ptr = &amp;b</code>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -281,46 +314,34 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 5 -->
 </section>
-<section id="the-array-name-is-the-first-address" class="slide level2">
-<h2>The Array Name Is the First Address</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb1-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">4</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">};</span></span>
-<span id="cb1-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> first <span class="op">=</span> values<span class="op">;</span>          <span class="co">// same address as &amp;values[0]</span></span>
-<span id="cb1-3"><a href=""></a></span>
-<span id="cb1-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>first <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>       <span class="co">// 10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>An array name used in an expression becomes a pointer to element <code>0</code></li>
-<li>This is the conversion we called decay in 12.01</li>
-</ul>
-<!-- Slide 6 -->
-</section>
-<section id="the-pointer-is-not-the-array" class="slide level2">
-<h2>The Pointer Is Not the Array</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb2-1"><a href=""></a><span class="dt">int</span> scores<span class="op">[</span><span class="dv">5</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">82</span><span class="op">,</span> <span class="dv">91</span><span class="op">,</span> <span class="dv">76</span><span class="op">,</span> <span class="dv">88</span><span class="op">,</span> <span class="dv">94</span><span class="op">};</span></span>
-<span id="cb2-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> scores<span class="op">;</span></span>
-<span id="cb2-3"><a href=""></a></span>
-<span id="cb2-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> scores <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb2-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">&amp;</span>scores<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb2-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The printed addresses may match</li>
-<li>The types and the information carried do not match</li>
-</ul>
-<!-- Slide 7 -->
-</section>
-<section id="pointer-arithmetic-moves-by-elements" class="slide level2">
-<h2>Pointer Arithmetic Moves by Elements</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb3-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">4</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">};</span></span>
-<span id="cb3-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> values<span class="op">;</span></span>
-<span id="cb3-3"><a href=""></a></span>
-<span id="cb3-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>         <span class="co">// 10</span></span>
-<span id="cb3-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*(</span>ptr <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 20</span></span>
-<span id="cb3-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*(</span>ptr <span class="op">+</span> <span class="dv">3</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 40</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>ptr + 1</code> is the address of the next element, not the next byte</li>
-<li>The compiler scales each step by the size of the element type</li>
-</ul>
+<section id="whats-the-output-programs-3-and-4" class="slide level2 smaller">
+<h2>What’s the Output? Programs 3 and 4</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<p><strong>Program 3</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb3-1"><a href=""></a><span class="dt">int</span> count <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb3-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb3-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>ptr <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-4"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"A "</span><span class="op">;</span></span>
+<span id="cb3-5"><a href=""></a><span class="op">}</span></span>
+<span id="cb3-6"><a href=""></a>ptr <span class="op">=</span> <span class="op">&amp;</span>count<span class="op">;</span></span>
+<span id="cb3-7"><a href=""></a><span class="cf">if</span> <span class="op">(</span>ptr <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb3-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">" "</span><span class="op">;</span></span>
+<span id="cb3-9"><a href=""></a><span class="op">}</span></span>
+<span id="cb3-10"><a href=""></a><span class="op">*</span>ptr <span class="op">=</span> <span class="op">*</span>ptr <span class="op">*</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb3-11"><a href=""></a>cout <span class="op">&lt;&lt;</span> count <span class="op">&lt;&lt;</span> endl<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div><div class="column" style="width:50%;">
+<p><strong>Program 4</strong></p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb4-1"><a href=""></a>string first <span class="op">=</span> <span class="st">"Ada"</span><span class="op">;</span></span>
+<span id="cb4-2"><a href=""></a>string second <span class="op">=</span> <span class="st">"Grace"</span><span class="op">;</span></span>
+<span id="cb4-3"><a href=""></a>string<span class="op">*</span> ptr <span class="op">=</span> <span class="op">&amp;</span>first<span class="op">;</span></span>
+<span id="cb4-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">" "</span><span class="op">;</span></span>
+<span id="cb4-5"><a href=""></a>ptr <span class="op">=</span> <span class="op">&amp;</span>second<span class="op">;</span></span>
+<span id="cb4-6"><a href=""></a><span class="op">*</span>ptr <span class="op">=</span> <span class="st">"Alan"</span><span class="op">;</span></span>
+<span id="cb4-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> first <span class="op">&lt;&lt;</span> <span class="st">" "</span> <span class="op">&lt;&lt;</span> second <span class="op">&lt;&lt;</span> endl<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div></div>
 <aside class="notes">
-<p>[Graphic suggestion: four adjacent int cells with ptr, ptr + 1, ptr + 2, ptr + 3 arrows; label each step as sizeof(int) bytes.]</p>
+<p>Program 3 reviews <code>nullptr</code> and checking before dereferencing. Program 4 uses a <code>string</code> pointer, like the syntax sprint, and combines changing the target with writing through the pointer.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -332,60 +353,136 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+<!-- Slide 6 -->
+</section>
+<section id="whats-the-output-answers" class="slide level2 smaller">
+<h2>What’s the Output? Answers</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Program</th>
+<th>Output</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>95 95</code></td>
+<td><code>*ptr = 95</code> writes to <code>score</code>; <code>score</code> and <code>*ptr</code> name the same <code>int</code></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><code>6 11</code></td>
+<td>The first <code>*ptr += 1</code> changes <code>a</code>; after <code>ptr = &amp;b</code>, the second changes <code>b</code></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>3 6</code></td>
+<td>The first check fails, so <code>A</code> never prints; after <code>ptr = &amp;count</code> the check passes</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>Ada Ada Alan</code></td>
+<td><code>*ptr</code> reads <code>first</code>; after <code>ptr = &amp;second</code>, <code>*ptr = "Alan"</code> replaces <code>Grace</code></td>
+</tr>
+</tbody>
+</table>
+<aside class="notes">
+<p>Ask who got each one right before explaining. Program 2 and Program 4 carry straight into today: a pointer is a variable with its own value, and changing that value changes which object <code>*ptr</code> reaches. That is the idea behind “Changing <code>ptr</code> Versus Changing <code>*ptr</code>” later today.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 7 -->
+<!-- Topic 1: Arrays and Pointers -->
+<!-- Slides 8–21 -->
+</section></section>
+<section>
+<section id="arrays-and-pointers" class="title-slide slide level1 center">
+<h1>Arrays and Pointers</h1>
 <!-- Slide 8 -->
 </section>
-<section id="subscripts-are-pointer-arithmetic" class="slide level2">
-<h2>Subscripts Are Pointer Arithmetic</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb4-1"><a href=""></a>values<span class="op">[</span><span class="dv">2</span><span class="op">]</span>       <span class="co">// the element at index 2</span></span>
-<span id="cb4-2"><a href=""></a><span class="op">*(</span>values <span class="op">+</span> <span class="dv">2</span><span class="op">)</span>   <span class="co">// the same element</span></span>
-<span id="cb4-3"><a href=""></a>ptr<span class="op">[</span><span class="dv">2</span><span class="op">]</span>          <span class="co">// a pointer can use subscripts too</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="decay-revisited" class="slide level2 smaller">
+<h2>Decay, Revisited</h2>
 <ul>
-<li><code>a[i]</code> means <code>*(a + i)</code></li>
-<li>That is why a decayed array parameter can still use <code>values[i]</code></li>
+<li>In 12.01, an array passed to a function decayed to a pointer to its first element</li>
+<li>The size did not travel with it, so we passed the size separately</li>
+<li>Today: what that pointer is, and what we can do with it</li>
 </ul>
+<aside class="notes">
+<p>Slides 8–21</p>
+<p>This one slide replaces the full decay review. Students already saw the decay definition, <code>sizeof</code> inside and outside a function, parameter brackets, passing the size, caller-visible mutation, and <code>const</code> array parameters in 12.01 (slides 12–19). Remind them briefly and move on to the pointer view.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 9 -->
 </section>
-<section id="moving-a-pointer" class="slide level2">
-<h2>Moving a Pointer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb5-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> values<span class="op">;</span></span>
-<span id="cb5-2"><a href=""></a></span>
-<span id="cb5-3"><a href=""></a>ptr<span class="op">++;</span>                    <span class="co">// now points to values[1]</span></span>
-<span id="cb5-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>     <span class="co">// 20</span></span>
-<span id="cb5-5"><a href=""></a></span>
-<span id="cb5-6"><a href=""></a>ptr <span class="op">+=</span> <span class="dv">2</span><span class="op">;</span>                 <span class="co">// now points to values[3]</span></span>
-<span id="cb5-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>     <span class="co">// 40</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="the-array-name-is-the-first-address" class="slide level2">
+<h2>The Array Name Is the First Address</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb5-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">4</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">};</span></span>
+<span id="cb5-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> first <span class="op">=</span> values<span class="op">;</span>          <span class="co">// same address as &amp;values[0]</span></span>
+<span id="cb5-3"><a href=""></a></span>
+<span id="cb5-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>first <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>       <span class="co">// 10</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li><code>++</code>, <code>--</code>, <code>+=</code>, and <code>-=</code> move a pointer by whole elements</li>
-<li>The pointer must stay inside the array; moving outside it is undefined behavior</li>
+<li>An array name used in an expression becomes a pointer to element <code>0</code></li>
+<li>This is the conversion we called decay in 12.01</li>
 </ul>
 <!-- Slide 10 -->
 </section>
-<section id="comparing-pointers" class="slide level2">
-<h2>Comparing Pointers</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb6-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> first <span class="op">=</span> values<span class="op">;</span></span>
-<span id="cb6-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> last <span class="op">=</span> values <span class="op">+</span> <span class="dv">3</span><span class="op">;</span></span>
+<section id="the-pointer-is-not-the-array" class="slide level2">
+<h2>The Pointer Is Not the Array</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb6-1"><a href=""></a><span class="dt">int</span> scores<span class="op">[</span><span class="dv">5</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">82</span><span class="op">,</span> <span class="dv">91</span><span class="op">,</span> <span class="dv">76</span><span class="op">,</span> <span class="dv">88</span><span class="op">,</span> <span class="dv">94</span><span class="op">};</span></span>
+<span id="cb6-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> scores<span class="op">;</span></span>
 <span id="cb6-3"><a href=""></a></span>
-<span id="cb6-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">(</span>first <span class="op">&lt;</span> last<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 1 (true)</span></span>
-<span id="cb6-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">(</span>last <span class="op">-</span> first<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 3 elements apart</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb6-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> scores <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb6-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">&amp;</span>scores<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb6-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li><code>&lt;</code>, <code>&gt;</code>, <code>==</code>, and <code>!=</code> compare positions within one array</li>
-<li>Subtracting two pointers gives the distance in elements</li>
-<li>Only compare pointers that point into the same array</li>
+<li>The printed addresses may match</li>
+<li>The types and the information carried do not match</li>
 </ul>
 <!-- Slide 11 -->
 </section>
-<section id="begin-and-end-pointers" class="slide level2">
-<h2>Begin and End Pointers</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb7-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">5</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">3</span><span class="op">,</span> <span class="dv">6</span><span class="op">,</span> <span class="dv">9</span><span class="op">,</span> <span class="dv">12</span><span class="op">,</span> <span class="dv">15</span><span class="op">};</span></span>
-<span id="cb7-2"><a href=""></a></span>
-<span id="cb7-3"><a href=""></a><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> begin <span class="op">=</span> values<span class="op">;</span></span>
-<span id="cb7-4"><a href=""></a><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> end <span class="op">=</span> values <span class="op">+</span> <span class="dv">5</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="pointer-arithmetic-moves-by-elements" class="slide level2">
+<h2>Pointer Arithmetic Moves by Elements</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb7-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">4</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">};</span></span>
+<span id="cb7-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> values<span class="op">;</span></span>
+<span id="cb7-3"><a href=""></a></span>
+<span id="cb7-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>         <span class="co">// 10</span></span>
+<span id="cb7-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*(</span>ptr <span class="op">+</span> <span class="dv">1</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 20</span></span>
+<span id="cb7-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*(</span>ptr <span class="op">+</span> <span class="dv">3</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 40</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/pointer_arithmetic.svg" class="quarto-figure quarto-figure-center" style="height: 190px; width: auto;"></p>
+</figure>
+</div>
 <ul>
-<li><code>begin</code> points to the first element.</li>
-<li><code>end</code> points one past the last element and is a boundary, not a value to read.</li>
+<li><code>ptr + 1</code> is the address of the next element, not the next byte</li>
+<li>The compiler scales each step by the size of the element type</li>
 </ul>
 <aside class="notes">
-<p>[Graphic suggestion: show begin pointing to index 0 and end pointing just beyond index 4.]</p>
+<p>The diagram uses example addresses. Real addresses differ from run to run, but consecutive <code>int</code> elements are always <code>sizeof(int)</code> bytes apart (usually 4), which is why <code>ptr + 1</code> lands exactly on the next element.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -399,47 +496,152 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 12 -->
 </section>
+<section id="subscripts-are-pointer-arithmetic" class="slide level2">
+<h2>Subscripts Are Pointer Arithmetic</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb8-1"><a href=""></a>values<span class="op">[</span><span class="dv">2</span><span class="op">]</span>       <span class="co">// the element at index 2</span></span>
+<span id="cb8-2"><a href=""></a><span class="op">*(</span>values <span class="op">+</span> <span class="dv">2</span><span class="op">)</span>   <span class="co">// the same element</span></span>
+<span id="cb8-3"><a href=""></a>ptr<span class="op">[</span><span class="dv">2</span><span class="op">]</span>          <span class="co">// a pointer can use subscripts too</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>a[i]</code> means <code>*(a + i)</code></li>
+<li>That is why a decayed array parameter can still use <code>values[i]</code></li>
+</ul>
+<!-- Slide 13 -->
+</section>
+<section id="moving-a-pointer" class="slide level2">
+<h2>Moving a Pointer</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb9-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> values<span class="op">;</span></span>
+<span id="cb9-2"><a href=""></a></span>
+<span id="cb9-3"><a href=""></a>ptr<span class="op">++;</span>                    <span class="co">// now points to values[1]</span></span>
+<span id="cb9-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>     <span class="co">// 20</span></span>
+<span id="cb9-5"><a href=""></a></span>
+<span id="cb9-6"><a href=""></a>ptr <span class="op">+=</span> <span class="dv">2</span><span class="op">;</span>                 <span class="co">// now points to values[3]</span></span>
+<span id="cb9-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>     <span class="co">// 40</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>++</code>, <code>--</code>, <code>+=</code>, and <code>-=</code> move a pointer by whole elements</li>
+<li>The pointer must stay inside the array; moving outside it is undefined behavior</li>
+</ul>
+<!-- Slide 14 -->
+</section>
+<section id="comparing-pointers" class="slide level2">
+<h2>Comparing Pointers</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb10-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> first <span class="op">=</span> values<span class="op">;</span></span>
+<span id="cb10-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> last <span class="op">=</span> values <span class="op">+</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb10-3"><a href=""></a></span>
+<span id="cb10-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">(</span>first <span class="op">&lt;</span> last<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 1 (true)</span></span>
+<span id="cb10-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">(</span>last <span class="op">-</span> first<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span>   <span class="co">// 3 elements apart</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>&lt;</code>, <code>&gt;</code>, <code>==</code>, and <code>!=</code> compare positions within one array</li>
+<li>Subtracting two pointers gives the distance in elements</li>
+<li>Only compare pointers that point into the same array</li>
+</ul>
+<!-- Slide 15 -->
+</section>
+<section id="predict-the-pointer-arithmetic" class="slide level2">
+<h2>Predict the Pointer Arithmetic</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb11-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">5</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">3</span><span class="op">,</span> <span class="dv">6</span><span class="op">,</span> <span class="dv">9</span><span class="op">,</span> <span class="dv">12</span><span class="op">,</span> <span class="dv">15</span><span class="op">};</span></span>
+<span id="cb11-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> a <span class="op">=</span> values <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb11-3"><a href=""></a><span class="dt">int</span><span class="op">*</span> b <span class="op">=</span> values <span class="op">+</span> <span class="dv">4</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>What is <code>*a</code>?</li>
+<li>What is <code>*(b - 1)</code>?</li>
+<li>What is <code>b - a</code>?</li>
+</ul>
+<aside class="notes">
+<p>Answers: <code>*a</code> is 6, <code>*(b - 1)</code> is 12, and <code>b - a</code> is 3, the distance in elements, not bytes. Ask students to point at the cells before anyone answers.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 16 -->
+</section>
+<section id="begin-and-end-pointers" class="slide level2 smaller">
+<h2>Begin and End Pointers</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb12-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">5</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">3</span><span class="op">,</span> <span class="dv">6</span><span class="op">,</span> <span class="dv">9</span><span class="op">,</span> <span class="dv">12</span><span class="op">,</span> <span class="dv">15</span><span class="op">};</span></span>
+<span id="cb12-2"><a href=""></a></span>
+<span id="cb12-3"><a href=""></a><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> begin <span class="op">=</span> values<span class="op">;</span></span>
+<span id="cb12-4"><a href=""></a><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> end <span class="op">=</span> values <span class="op">+</span> <span class="dv">5</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/begin_end.svg" class="quarto-figure quarto-figure-center" style="height: 210px; width: auto;"></p>
+</figure>
+</div>
+<ul>
+<li><code>begin</code> points to the first element; <code>end</code> points one past the last element and is a boundary, not a value to read.</li>
+<li>Why one past the end? A loop can stop at <code>current != end</code> without ever reading outside the array, and <code>end - begin</code> is the number of elements (5).</li>
+</ul>
+<aside class="notes">
+<p>Point to the dashed cell: <code>values + 5</code> is a legal address to form and compare, but there is no element there to read. Ask: what is <code>end - begin</code>? (5, the size.) What would an empty range look like? (<code>begin == end</code>, so the loop body never runs.)</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 17 -->
+</section>
 <section id="walking-a-pointer-range" class="slide level2">
 <h2>Walking a Pointer Range</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb8-1"><a href=""></a><span class="dt">void</span> printRange<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> begin<span class="op">,</span> <span class="at">const</span> <span class="dt">int</span><span class="op">*</span> end<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb8-2"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> current <span class="op">=</span> begin<span class="op">;</span> current <span class="op">!=</span> end<span class="op">;</span> current<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb8-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="op">*</span>current <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb8-4"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb8-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb13-1"><a href=""></a><span class="dt">void</span> printRange<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> begin<span class="op">,</span> <span class="at">const</span> <span class="dt">int</span><span class="op">*</span> end<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-2"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> current <span class="op">=</span> begin<span class="op">;</span> current <span class="op">!=</span> end<span class="op">;</span> current<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb13-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="op">*</span>current <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb13-4"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb13-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>The loop stops at the boundary.</li>
 <li>It never dereferences <code>end</code>.</li>
 </ul>
-<!-- Slide 13 -->
+<!-- Slide 18 -->
 </section>
-<section id="subarrays-without-copying" class="slide level2">
+<section id="subarrays-without-copying" class="slide level2 smaller">
 <h2>Subarrays Without Copying</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb9-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">6</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">,</span> <span class="dv">50</span><span class="op">,</span> <span class="dv">60</span><span class="op">};</span></span>
-<span id="cb9-2"><a href=""></a></span>
-<span id="cb9-3"><a href=""></a>printValues<span class="op">(</span>values<span class="op">,</span> <span class="dv">6</span><span class="op">);</span></span>
-<span id="cb9-4"><a href=""></a>printValues<span class="op">(</span>values <span class="op">+</span> <span class="dv">2</span><span class="op">,</span> <span class="dv">3</span><span class="op">);</span></span>
-<span id="cb9-5"><a href=""></a>printRange<span class="op">(</span>values <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> values <span class="op">+</span> <span class="dv">5</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb14-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">6</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">,</span> <span class="dv">50</span><span class="op">,</span> <span class="dv">60</span><span class="op">};</span></span>
+<span id="cb14-2"><a href=""></a></span>
+<span id="cb14-3"><a href=""></a>printValues<span class="op">(</span>values<span class="op">,</span> <span class="dv">6</span><span class="op">);</span>              <span class="co">// prints size elements starting at the pointer</span></span>
+<span id="cb14-4"><a href=""></a>printValues<span class="op">(</span>values <span class="op">+</span> <span class="dv">2</span><span class="op">,</span> <span class="dv">3</span><span class="op">);</span></span>
+<span id="cb14-5"><a href=""></a>printRange<span class="op">(</span>values <span class="op">+</span> <span class="dv">1</span><span class="op">,</span> values <span class="op">+</span> <span class="dv">5</span><span class="op">);</span>  <span class="co">// prints from begin up to, not including, end</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>A pointer can describe a smaller range inside a larger array.</li>
+<li><strong>Predict:</strong> which elements does each call print?</li>
 </ul>
-<!-- Slide 14 -->
-</section>
-<section id="preserving-the-full-array-type" class="slide level2">
-<h2>Preserving the Full Array Type</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb10-1"><a href=""></a><span class="dt">void</span> printFour<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> <span class="op">(&amp;</span>values<span class="op">)[</span><span class="dv">4</span><span class="op">])</span> <span class="op">{</span></span>
-<span id="cb10-2"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> value <span class="op">:</span> values<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb10-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> value <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb10-4"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb10-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
 <ul>
-<li>A reference-to-array parameter preserves the array extent.</li>
-<li>This is useful to recognize, but pointer-plus-size is the main pattern today.</li>
+<li><code>10 20 30 40 50 60</code>, then <code>30 40 50</code>, then <code>20 30 40 50</code></li>
+<li>A pointer can describe a smaller range inside a larger array, with no copying.</li>
 </ul>
-<!-- Slide 15 -->
+</div>
+<aside class="notes">
+<p>Give students a minute to write the three answers. <code>values + 2</code> starts at index 2 (30) and the size 3 covers indexes 2–4. <code>printRange(values + 1, values + 5)</code> starts at index 1 (20) and stops before index 5, so 60 is not printed.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 19 -->
 </section>
 <section id="choosing-an-array-interface" class="slide level2">
 <h2>Choosing an Array Interface</h2>
 <table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead>
 <tr class="header">
 <th>Interface</th>
@@ -460,12 +662,16 @@ Dr.&nbsp;Caleb Fowler
 <td>Subranges and pointer traversal</td>
 </tr>
 <tr class="even">
+<td><code>const array&lt;int, N&gt;&amp;</code></td>
+<td>Fixed size known at compile time; the size travels with the type (13.01)</td>
+</tr>
+<tr class="odd">
 <td><code>vector&lt;int&gt;&amp;</code></td>
 <td>Resizable collection with size attached</td>
 </tr>
 </tbody>
 </table>
-<!-- Slide 16 -->
+<!-- Slide 20 -->
 </section>
 <section id="what-to-remember-about-arrays-and-pointers" class="slide level2">
 <h2>What to Remember About Arrays and Pointers</h2>
@@ -474,346 +680,14 @@ Dr.&nbsp;Caleb Fowler
 <li>Pointer arithmetic moves by whole elements, so <code>values[i]</code> is <code>*(values + i)</code></li>
 <li>A pointer plus a size, or a begin and end pair, describes a range without copying</li>
 </ul>
-<!-- Slide 17 -->
-<!-- Topic 2: Null Pointers -->
-<!-- Slides 18–40 -->
-</section></section>
-<section>
-<section id="null-pointers" class="title-slide slide level1 center">
-<h1>Null Pointers</h1>
-<!-- Slide 18 -->
-</section>
-<section id="when-a-pointer-has-no-target" class="slide level2 smaller">
-<h2>When a Pointer Has No Target</h2>
-<ul>
-<li>What should a pointer store when there is no object to point at?</li>
-<li>C++ gives us a deliberate no-object value: <code>nullptr</code>.</li>
-</ul>
-<aside class="notes">
-<p>Slides 18–40</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-<!-- Slide 19 -->
-</section>
-<section id="null-is-a-value-not-a-mistake" class="slide level2">
-<h2>Null Is a Value, Not a Mistake</h2>
-<ul>
-<li><code>nullptr</code> is the modern C++ value meaning “points to no object.”</li>
-<li>A null pointer is safe when its meaning is intentional and checked before access.</li>
-</ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb11-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> selected <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 20 -->
-</section>
-<section id="why-this-matters" class="slide level2">
-<h2>Why This Matters</h2>
-<ul>
-<li>Pointers sometimes need to represent absence: not found, no current selection, or optional information.</li>
-<li><code>nullptr</code> lets us represent absence without using an unknown address.</li>
-</ul>
 <!-- Slide 21 -->
-</section>
-<section id="nullptr-is-not-an-address-you-can-use" class="slide level2">
-<h2><code>nullptr</code> Is Not an Address You Can Use</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb12-1"><a href=""></a><span class="dt">int</span> value <span class="op">=</span> <span class="dv">42</span><span class="op">;</span></span>
-<span id="cb12-2"><a href=""></a></span>
-<span id="cb12-3"><a href=""></a><span class="dt">int</span><span class="op">*</span> valid <span class="op">=</span> <span class="op">&amp;</span>value<span class="op">;</span></span>
-<span id="cb12-4"><a href=""></a><span class="dt">int</span><span class="op">*</span> empty <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb12-5"><a href=""></a><span class="dt">int</span><span class="op">*</span> unknown<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Pointer</th>
-<th>Meaning</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td><code>valid</code></td>
-<td>points to a live <code>int</code></td>
-</tr>
-<tr class="even">
-<td><code>empty</code></td>
-<td>deliberately points to nothing</td>
-</tr>
-<tr class="odd">
-<td><code>unknown</code></td>
-<td>uninitialized and unusable</td>
-</tr>
-</tbody>
-</table>
-<!-- Slide 22 -->
-</section>
-<section id="initialize-to-something-known" class="slide level2">
-<h2>Initialize to Something Known</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb13-1"><a href=""></a><span class="dt">int</span> score <span class="op">=</span> <span class="dv">88</span><span class="op">;</span></span>
-<span id="cb13-2"><a href=""></a><span class="dt">bool</span> ready <span class="op">=</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb13-3"><a href=""></a></span>
-<span id="cb13-4"><a href=""></a><span class="dt">int</span><span class="op">*</span> selected <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb13-5"><a href=""></a><span class="cf">if</span> <span class="op">(</span>ready<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb13-6"><a href=""></a>    selected <span class="op">=</span> <span class="op">&amp;</span>score<span class="op">;</span></span>
-<span id="cb13-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>A pointer should begin as either a valid address or <code>nullptr</code>.</li>
-</ul>
-<!-- Slide 23 -->
-</section>
-<section id="predict-the-branch" class="slide level2">
-<h2>Predict the Branch</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb14-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> current <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb14-2"><a href=""></a></span>
-<span id="cb14-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>current <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb14-4"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"nothing selected</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb14-5"><a href=""></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
-<span id="cb14-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>current <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb14-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>Which branch runs?</li>
-</ul>
-<!-- Slide 24 -->
-</section>
-<section id="testing-for-nullptr" class="slide level2">
-<h2>Testing for <code>nullptr</code></h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb15-1"><a href=""></a><span class="cf">if</span> <span class="op">(</span>current <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb15-2"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"nothing selected</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb15-3"><a href=""></a><span class="op">}</span></span>
-<span id="cb15-4"><a href=""></a></span>
-<span id="cb15-5"><a href=""></a><span class="cf">if</span> <span class="op">(</span>current <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb15-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>current <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb15-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The test separates the object-absent path from the object-present path.</li>
-</ul>
-<!-- Slide 25 -->
-</section>
-<section id="pointer-truth-tests" class="slide level2">
-<h2>Pointer Truth Tests</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb16-1"><a href=""></a><span class="cf">if</span> <span class="op">(</span>current<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-2"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>current <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb16-3"><a href=""></a><span class="op">}</span></span>
-<span id="cb16-4"><a href=""></a></span>
-<span id="cb16-5"><a href=""></a><span class="cf">if</span> <span class="op">(!</span>current<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb16-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"nothing selected</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb16-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>This shorthand is common.</li>
-<li>Explicit <code>nullptr</code> comparisons are clearer while the habit is new.</li>
-</ul>
-<!-- Slide 26 -->
-</section>
-<section id="guard-before-dereference" class="slide level2">
-<h2>Guard Before Dereference</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb17-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> current <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb17-2"><a href=""></a></span>
-<span id="cb17-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>current <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb17-4"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>current <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb17-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The null check is the gate before <code>*current</code>.</li>
-<li>Do not dereference a pointer that points to no object.</li>
-</ul>
-<!-- Slide 27 -->
-</section>
-<section id="safe-dereference-example" class="slide level2">
-<h2>Safe Dereference Example</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb18-1"><a href=""></a><span class="dt">void</span> printIfPresent<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> value<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb18-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>value <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb18-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"value: "</span> <span class="op">&lt;&lt;</span> <span class="op">*</span>value <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb18-4"><a href=""></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
-<span id="cb18-5"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"no value</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb18-6"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb18-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 28 -->
-</section>
-<section id="null-is-safer-than-wild" class="slide level2">
-<h2>Null Is Safer Than Wild</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb19-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> safeEmpty <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb19-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> wild<span class="op">;</span></span>
-<span id="cb19-3"><a href=""></a></span>
-<span id="cb19-4"><a href=""></a><span class="cf">if</span> <span class="op">(</span>safeEmpty <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb19-5"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"known empty state</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb19-6"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>nullptr</code> can be tested.</li>
-<li>An uninitialized pointer contains an indeterminate value.</li>
-</ul>
-<!-- Slide 29 -->
-</section>
-<section id="null-does-not-mean-valid-later" class="slide level2">
-<h2>Null Does Not Mean Valid Later</h2>
-<ul>
-<li>A pointer can be non-null and still be invalid.</li>
-<li>Null checks answer “does this pointer equal <code>nullptr</code>?” not “is this target alive and in range?”</li>
-</ul>
-<aside class="notes">
-<p>Keep this as a signpost. Heap lifetime, leaks, and use-after-free are intentionally deferred until after dynamic allocation.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-<!-- Slide 30 -->
-</section>
-<section id="nullable-return-values" class="slide level2">
-<h2>Nullable Return Values</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb20-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> findValue<span class="op">(</span><span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">,</span> <span class="dt">int</span> target<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb20-2"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb20-3"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">==</span> target<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb20-4"><a href=""></a>            <span class="cf">return</span> <span class="op">&amp;</span>values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb20-5"><a href=""></a>        <span class="op">}</span></span>
-<span id="cb20-6"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb20-7"><a href=""></a>    <span class="cf">return</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb20-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 31 -->
-</section>
-<section id="calling-a-nullable-return-function" class="slide level2">
-<h2>Calling a Nullable Return Function</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb21-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">5</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">12</span><span class="op">,</span> <span class="dv">18</span><span class="op">,</span> <span class="dv">25</span><span class="op">,</span> <span class="dv">31</span><span class="op">,</span> <span class="dv">44</span><span class="op">};</span></span>
-<span id="cb21-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> found <span class="op">=</span> findValue<span class="op">(</span>values<span class="op">,</span> <span class="dv">5</span><span class="op">,</span> <span class="dv">25</span><span class="op">);</span></span>
-<span id="cb21-3"><a href=""></a></span>
-<span id="cb21-4"><a href=""></a><span class="cf">if</span> <span class="op">(</span>found <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb21-5"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"value: "</span> <span class="op">&lt;&lt;</span> <span class="op">*</span>found <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb21-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"index: "</span> <span class="op">&lt;&lt;</span> found <span class="op">-</span> values <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb21-7"><a href=""></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
-<span id="cb21-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"not found</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb21-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 32 -->
-</section>
-<section id="what-does-nullptr-mean-here" class="slide level2">
-<h2>What Does <code>nullptr</code> Mean Here?</h2>
-<ul>
-<li>Every nullable pointer needs a documented meaning.</li>
-<li><code>nullptr</code> might mean “not found,” “optional input omitted,” or “no current selection.”</li>
-</ul>
-<!-- Slide 33 -->
-</section>
-<section id="nullable-parameters" class="slide level2">
-<h2>Nullable Parameters</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb22-1"><a href=""></a><span class="dt">void</span> printScore<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb22-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>score <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb22-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"score not available</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb22-4"><a href=""></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
-<span id="cb22-5"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"score: "</span> <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb22-6"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb22-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The function contract must say whether <code>nullptr</code> is allowed.</li>
-</ul>
-<!-- Slide 34 -->
-</section>
-<section id="required-object-use-a-reference" class="slide level2">
-<h2>Required Object? Use a Reference</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb23-1"><a href=""></a><span class="dt">void</span> addBonus<span class="op">(</span><span class="dt">int</span><span class="op">&amp;</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb23-2"><a href=""></a>    score <span class="op">+=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb23-3"><a href=""></a><span class="op">}</span></span>
-<span id="cb23-4"><a href=""></a></span>
-<span id="cb23-5"><a href=""></a><span class="dt">void</span> addBonusIfPresent<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb23-6"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>score <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb23-7"><a href=""></a>        <span class="op">*</span>score <span class="op">+=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb23-8"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb23-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>Use a reference when the object is required.</li>
-<li>Use a pointer when absence is meaningful.</li>
-</ul>
-<!-- Slide 35 -->
-</section>
-<section id="the-arrow-operator-with-nullable-pointers" class="slide level2">
-<h2>The Arrow Operator With Nullable Pointers</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb24-1"><a href=""></a><span class="kw">struct</span> Player <span class="op">{</span></span>
-<span id="cb24-2"><a href=""></a>    string name<span class="op">;</span></span>
-<span id="cb24-3"><a href=""></a>    <span class="dt">int</span> score<span class="op">;</span></span>
-<span id="cb24-4"><a href=""></a><span class="op">};</span></span>
-<span id="cb24-5"><a href=""></a></span>
-<span id="cb24-6"><a href=""></a><span class="dt">void</span> printPlayer<span class="op">(</span><span class="at">const</span> Player<span class="op">*</span> player<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb24-7"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>player <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb24-8"><a href=""></a>        cout <span class="op">&lt;&lt;</span> player<span class="op">-&gt;</span>name <span class="op">&lt;&lt;</span> <span class="st">": "</span> <span class="op">&lt;&lt;</span> player<span class="op">-&gt;</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb24-9"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb24-10"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>player-&gt;name</code> means <code>(*player).name</code>.</li>
-</ul>
-<!-- Slide 36 -->
-</section>
-<section id="deleting-nullptr-is-safe-but-not-the-point" class="slide level2">
-<h2>Deleting <code>nullptr</code> Is Safe, But Not the Point</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb25-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb25-2"><a href=""></a><span class="kw">delete</span> ptr<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>C++ allows deleting <code>nullptr</code>.</li>
-<li>Dynamic allocation and ownership belong in the next lecture.</li>
-</ul>
-<!-- Slide 37 -->
-</section>
-<section id="a-null-check-is-not-a-lifetime-check" class="slide level2">
-<h2>A Null Check Is Not a Lifetime Check</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb26-1"><a href=""></a><span class="cf">if</span> <span class="op">(</span>ptr <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb26-2"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>ptr <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb26-3"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>This check protects the immediate dereference from a null pointer.</li>
-<li>It does not prove the pointer is in bounds or still points to a live object.</li>
-</ul>
-<!-- Slide 38 -->
-</section>
-<section id="choosing-a-null-contract" class="slide level2">
-<h2>Choosing a Null Contract</h2>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Situation</th>
-<th>Prefer</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Object is required</td>
-<td>Reference</td>
-</tr>
-<tr class="even">
-<td>Object is optional</td>
-<td>Nullable pointer</td>
-</tr>
-<tr class="odd">
-<td>Search may fail</td>
-<td>Pointer return or index sentinel</td>
-</tr>
-<tr class="even">
-<td>Array range may be empty</td>
-<td>Pointer plus size or begin/end</td>
-</tr>
-</tbody>
-</table>
-<!-- Slide 39 -->
-</section>
-<section id="null-pointer-summary" class="slide level2">
-<h2>Null Pointer Summary</h2>
-<ul>
-<li><code>nullptr</code> represents intentional absence.</li>
-<li>Dereferencing requires more than “not null”: the target must also be valid for the operation.</li>
-</ul>
-<!-- Slide 40 -->
-<!-- Topic 3: Passing Pointers -->
-<!-- Slides 41–63 -->
+<!-- Topic 2: Pointers and Functions -->
+<!-- Slides 22–45 -->
 </section></section>
 <section>
-<section id="passing-pointers" class="title-slide slide level1 center">
-<h1>Passing Pointers</h1>
-<!-- Slide 41 -->
+<section id="pointers-and-functions" class="title-slide slide level1 center">
+<h1>Pointers and Functions</h1>
+<!-- Slide 22 -->
 </section>
 <section id="what-crosses-the-function-boundary" class="slide level2 smaller">
 <h2>What Crosses the Function Boundary?</h2>
@@ -822,7 +696,7 @@ Dr.&nbsp;Caleb Fowler
 <li>The function gets its own pointer variable, but it may share access to the caller’s object.</li>
 </ul>
 <aside class="notes">
-<p>Slides 41–63</p>
+<p>Slides 22–45</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -834,7 +708,29 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 42 -->
+<!-- Slide 23 -->
+</section>
+<section id="where-this-topic-goes" class="slide level2">
+<h2>Where This Topic Goes</h2>
+<ol type="1">
+<li><strong>Pointer parameters:</strong> sending addresses into functions to read and change the caller’s data</li>
+<li><strong><code>nullptr</code> across functions:</strong> optional arguments and searches that can fail</li>
+<li><strong>Choosing a parameter:</strong> value, reference, or pointer</li>
+</ol>
+<aside class="notes">
+<p>Signpost the three parts out loud. Part 2 begins at “Recall: <code>nullptr</code>” and Part 3 at “Pointer Parameters in a Prototype”; return to this list at each transition.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 24 -->
 </section>
 <section id="passing-an-address" class="slide level2">
 <h2>Passing an Address</h2>
@@ -842,62 +738,75 @@ Dr.&nbsp;Caleb Fowler
 <li>Passing a pointer means passing an address value into a pointer parameter.</li>
 <li>The parameter can use that address to read or write the pointed-to object.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb27-1"><a href=""></a><span class="dt">void</span> printValue<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> value<span class="op">);</span></span>
-<span id="cb27-2"><a href=""></a></span>
-<span id="cb27-3"><a href=""></a><span class="dt">int</span> score <span class="op">=</span> <span class="dv">91</span><span class="op">;</span></span>
-<span id="cb27-4"><a href=""></a>printValue<span class="op">(&amp;</span>score<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 43 -->
-</section>
-<section id="the-two-things-to-track" class="slide level2">
-<h2>The Two Things to Track</h2>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Thing</th>
-<th>Where it lives</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Pointer parameter</td>
-<td>Local to the called function</td>
-</tr>
-<tr class="even">
-<td>Pointed-to object</td>
-<td>Wherever the address came from</td>
-</tr>
-</tbody>
-</table>
-<ul>
-<li>The pointer is passed by value.</li>
-<li>The target may still be shared.</li>
-</ul>
-<!-- Slide 44 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb15-1"><a href=""></a><span class="dt">void</span> printValue<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> value<span class="op">);</span></span>
+<span id="cb15-2"><a href=""></a></span>
+<span id="cb15-3"><a href=""></a><span class="dt">int</span> score <span class="op">=</span> <span class="dv">91</span><span class="op">;</span></span>
+<span id="cb15-4"><a href=""></a>printValue<span class="op">(&amp;</span>score<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 25 -->
 </section>
 <section id="anatomy-of-a-pointer-parameter" class="slide level2">
 <h2>Anatomy of a Pointer Parameter</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb28-1"><a href=""></a><span class="dt">void</span> addBonus<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">);</span></span>
-<span id="cb28-2"><a href=""></a></span>
-<span id="cb28-3"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb28-4"><a href=""></a>    <span class="dt">int</span> exam <span class="op">=</span> <span class="dv">85</span><span class="op">;</span></span>
-<span id="cb28-5"><a href=""></a>    addBonus<span class="op">(&amp;</span>exam<span class="op">);</span></span>
-<span id="cb28-6"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb28-7"><a href=""></a><span class="op">}</span></span>
-<span id="cb28-8"><a href=""></a></span>
-<span id="cb28-9"><a href=""></a><span class="dt">void</span> addBonus<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb28-10"><a href=""></a>    <span class="op">*</span>score <span class="op">+=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb28-11"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb16-1"><a href=""></a><span class="dt">void</span> addBonus<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">);</span></span>
+<span id="cb16-2"><a href=""></a></span>
+<span id="cb16-3"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb16-4"><a href=""></a>    <span class="dt">int</span> exam <span class="op">=</span> <span class="dv">85</span><span class="op">;</span></span>
+<span id="cb16-5"><a href=""></a>    addBonus<span class="op">(&amp;</span>exam<span class="op">);</span></span>
+<span id="cb16-6"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb16-7"><a href=""></a><span class="op">}</span></span>
+<span id="cb16-8"><a href=""></a></span>
+<span id="cb16-9"><a href=""></a><span class="dt">void</span> addBonus<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb16-10"><a href=""></a>    <span class="op">*</span>score <span class="op">+=</span> <span class="dv">5</span><span class="op">;</span></span>
+<span id="cb16-11"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>&amp;exam</code> supplies the address.</li>
 <li><code>*score</code> accesses the caller’s <code>exam</code>.</li>
 </ul>
-<!-- Slide 45 -->
+<aside class="notes">
+<p>Read the call aloud: “call <code>addBonus</code> with the address of <code>exam</code>.” Inside the function, <code>*score</code> refers to <code>exam</code> for the duration of the call. Ask what would happen if <code>main</code> passed <code>exam</code> instead of <code>&amp;exam</code>; the answer (a compile error) is the first break in today’s coding lab.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 26 -->
+</section>
+<section id="the-two-things-to-track" class="slide level2">
+<h2>The Two Things to Track</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/two_things_to_track.svg" class="quarto-figure quarto-figure-center" style="height: 290px; width: auto;"></p>
+</figure>
+</div>
+<ul>
+<li>The pointer is passed by value.</li>
+<li>The target may still be shared.</li>
+</ul>
+<aside class="notes">
+<p>Point to each frame. <code>score</code> lives in <code>addBonus</code> and holds a copy of an address; <code>exam</code> lives in <code>main</code>. The arrow is the only connection between them. This is 13.02’s “the pointer has its own storage” idea, now split across two functions. When <code>addBonus</code> returns, its frame and <code>score</code> disappear, but <code>exam</code> keeps whatever was written through the pointer.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 27 -->
 </section>
 <section id="pointer-parameter-trace" class="slide level2">
 <h2>Pointer Parameter Trace</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb29-1"><a href=""></a><span class="dt">int</span> exam <span class="op">=</span> <span class="dv">85</span><span class="op">;</span></span>
-<span id="cb29-2"><a href=""></a>addBonus<span class="op">(&amp;</span>exam<span class="op">);</span></span>
-<span id="cb29-3"><a href=""></a>cout <span class="op">&lt;&lt;</span> exam <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb17-1"><a href=""></a><span class="dt">int</span> exam <span class="op">=</span> <span class="dv">85</span><span class="op">;</span></span>
+<span id="cb17-2"><a href=""></a>addBonus<span class="op">(&amp;</span>exam<span class="op">);</span></span>
+<span id="cb17-3"><a href=""></a>cout <span class="op">&lt;&lt;</span> exam <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <table class="caption-top">
 <thead>
 <tr class="header">
@@ -922,201 +831,302 @@ Dr.&nbsp;Caleb Fowler
 <td style="text-align: right;">90</td>
 <td>address of <code>exam</code></td>
 </tr>
+<tr class="even">
+<td>after return</td>
+<td style="text-align: right;">90</td>
+<td>gone (destroyed with the function’s frame)</td>
+</tr>
 </tbody>
 </table>
-<!-- Slide 46 -->
+<ul>
+<li><code>score</code> holds the address of <code>exam</code> only while <code>addBonus</code> runs</li>
+<li><code>exam</code> keeps its new value after the call; the address never changes, only the target’s value</li>
+</ul>
+<aside class="notes">
+<p>Trace row by row. Stress that <code>score</code> does not exist before the call or after it, while <code>exam</code> outlives the call with its new value. The address stored in <code>score</code> never changes; only the value at that address does.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 28 -->
 </section>
 <section id="read-through-a-pointer" class="slide level2">
 <h2>Read Through a Pointer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb30-1"><a href=""></a><span class="dt">void</span> printValue<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> value<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb30-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>value <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb30-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"value: "</span> <span class="op">&lt;&lt;</span> <span class="op">*</span>value <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb30-4"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb30-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb18-1"><a href=""></a><span class="dt">void</span> printValue<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> value<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb18-2"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"value: "</span> <span class="op">&lt;&lt;</span> <span class="op">*</span>value <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb18-3"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li><code>const int*</code> means the function may read the target but not change the <code>int</code>.</li>
+<li><code>const int*</code> means the function may read the target but not change the <code>int</code></li>
+<li>The caller must pass a valid address</li>
 </ul>
-<!-- Slide 47 -->
+<!-- Slide 29 -->
 </section>
 <section id="write-through-a-pointer" class="slide level2">
 <h2>Write Through a Pointer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb31-1"><a href=""></a><span class="dt">void</span> resetScore<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb31-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>score <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb31-3"><a href=""></a>        <span class="op">*</span>score <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb31-4"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb31-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb19-1"><a href=""></a><span class="dt">void</span> resetScore<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb19-2"><a href=""></a>    <span class="op">*</span>score <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb19-3"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li>Writing through <code>*score</code> changes the caller-owned object.</li>
+<li>Writing through <code>*score</code> changes the caller-owned object</li>
 </ul>
-<!-- Slide 48 -->
+<!-- Slide 30 -->
 </section>
 <section id="predict-the-output" class="slide level2">
 <h2>Predict the Output</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb32-1"><a href=""></a><span class="dt">void</span> doubleValue<span class="op">(</span><span class="dt">int</span><span class="op">*</span> value<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb32-2"><a href=""></a>    <span class="op">*</span>value <span class="op">*=</span> <span class="dv">2</span><span class="op">;</span></span>
-<span id="cb32-3"><a href=""></a><span class="op">}</span></span>
-<span id="cb32-4"><a href=""></a></span>
-<span id="cb32-5"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb32-6"><a href=""></a>    <span class="dt">int</span> number <span class="op">=</span> <span class="dv">12</span><span class="op">;</span></span>
-<span id="cb32-7"><a href=""></a>    doubleValue<span class="op">(&amp;</span>number<span class="op">);</span></span>
-<span id="cb32-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> number <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb32-9"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb32-10"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb20-1"><a href=""></a><span class="dt">void</span> doubleValue<span class="op">(</span><span class="dt">int</span><span class="op">*</span> value<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb20-2"><a href=""></a>    <span class="op">*</span>value <span class="op">*=</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb20-3"><a href=""></a><span class="op">}</span></span>
+<span id="cb20-4"><a href=""></a></span>
+<span id="cb20-5"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb20-6"><a href=""></a>    <span class="dt">int</span> number <span class="op">=</span> <span class="dv">12</span><span class="op">;</span></span>
+<span id="cb20-7"><a href=""></a>    doubleValue<span class="op">(&amp;</span>number<span class="op">);</span></span>
+<span id="cb20-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> number <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb20-9"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb20-10"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>What prints after the function returns?</li>
 </ul>
-<!-- Slide 49 -->
+<aside class="notes">
+<p>Answer: 24. <code>doubleValue</code> receives the address of <code>number</code>, so <code>*value *= 2</code> changes <code>number</code> itself.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 31 -->
 </section>
-<section id="changing-ptr-versus-changing-ptr" class="slide level2">
+<section id="changing-ptr-versus-changing-ptr" class="slide level2 smaller">
 <h2>Changing <code>ptr</code> Versus Changing <code>*ptr</code></h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb33-1"><a href=""></a><span class="dt">void</span> changeBoth<span class="op">(</span><span class="dt">int</span><span class="op">*</span> ptr<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb33-2"><a href=""></a>    <span class="op">*</span>ptr <span class="op">=</span> <span class="dv">99</span><span class="op">;</span></span>
-<span id="cb33-3"><a href=""></a>    ptr <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb33-4"><a href=""></a><span class="op">}</span></span>
-<span id="cb33-5"><a href=""></a></span>
-<span id="cb33-6"><a href=""></a><span class="dt">int</span> value <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
-<span id="cb33-7"><a href=""></a><span class="dt">int</span><span class="op">*</span> original <span class="op">=</span> <span class="op">&amp;</span>value<span class="op">;</span></span>
-<span id="cb33-8"><a href=""></a>changeBoth<span class="op">(</span>original<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="columns">
+<div class="column" style="width:42%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb21-1"><a href=""></a><span class="dt">void</span> changeBoth<span class="op">(</span><span class="dt">int</span><span class="op">*</span> ptr<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb21-2"><a href=""></a>    <span class="op">*</span>ptr <span class="op">=</span> <span class="dv">99</span><span class="op">;</span></span>
+<span id="cb21-3"><a href=""></a>    ptr <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb21-4"><a href=""></a><span class="op">}</span></span>
+<span id="cb21-5"><a href=""></a></span>
+<span id="cb21-6"><a href=""></a><span class="dt">int</span> value <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
+<span id="cb21-7"><a href=""></a><span class="dt">int</span><span class="op">*</span> original <span class="op">=</span> <span class="op">&amp;</span>value<span class="op">;</span></span>
+<span id="cb21-8"><a href=""></a>changeBoth<span class="op">(</span>original<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>After the call, what do <code>value</code> and <code>original</code> hold?</strong></p>
+</div><div class="column" style="width:58%;">
+<div class="fragment">
+<p><img data-src="images/ptr_vs_target.svg" style="width: 100%; height: auto;"></p>
+</div>
 <ul>
-<li><code>*ptr = 99</code> changes <code>value</code>.</li>
-<li><code>ptr = nullptr</code> changes only the local pointer copy.</li>
+<li class="fragment"><code>*ptr = 99</code> changes <code>value</code>.</li>
+<li class="fragment"><code>ptr = nullptr</code> changes only the local pointer copy.</li>
 </ul>
-<!-- Slide 50 -->
-</section>
-<section id="pointer-parameter-versus-reference-parameter" class="slide level2">
-<h2>Pointer Parameter Versus Reference Parameter</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb34-1"><a href=""></a><span class="dt">void</span> addOnePointer<span class="op">(</span><span class="dt">int</span><span class="op">*</span> value<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb34-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>value <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb34-3"><a href=""></a>        <span class="op">*</span>value <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb34-4"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb34-5"><a href=""></a><span class="op">}</span></span>
-<span id="cb34-6"><a href=""></a></span>
-<span id="cb34-7"><a href=""></a><span class="dt">void</span> addOneReference<span class="op">(</span><span class="dt">int</span><span class="op">&amp;</span> value<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb34-8"><a href=""></a>    value <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb34-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>Both can modify the caller’s object.</li>
-<li>The pointer version can also represent absence.</li>
-</ul>
-<!-- Slide 51 -->
-</section>
-<section id="required-target-prefer-a-reference" class="slide level2">
-<h2>Required Target? Prefer a Reference</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb35-1"><a href=""></a><span class="dt">void</span> curveRequired<span class="op">(</span><span class="dt">int</span><span class="op">&amp;</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb35-2"><a href=""></a>    score <span class="op">+=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb35-3"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>A reference says the function requires a real object.</li>
-<li>There is no null branch to explain or defend.</li>
-</ul>
-<!-- Slide 52 -->
-</section>
-<section id="optional-target-use-a-nullable-pointer" class="slide level2">
-<h2>Optional Target? Use a Nullable Pointer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb36-1"><a href=""></a><span class="dt">void</span> curveIfPresent<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb36-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>score <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb36-3"><a href=""></a>        <span class="op">*</span>score <span class="op">+=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb36-4"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb36-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>A pointer is appropriate when <code>nullptr</code> is part of the contract.</li>
-</ul>
-<!-- Slide 53 -->
-</section>
-<section id="guard-nullable-parameters" class="slide level2">
-<h2>Guard Nullable Parameters</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb37-1"><a href=""></a><span class="dt">void</span> printLabel<span class="op">(</span><span class="at">const</span> string<span class="op">*</span> label<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb37-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>label <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb37-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"(unlabeled)</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb37-4"><a href=""></a>    <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
-<span id="cb37-5"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="op">*</span>label <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb37-6"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb37-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>If the parameter can be null, the function must check before dereferencing.</li>
-</ul>
-<!-- Slide 54 -->
-</section>
-<section id="what-does-nullptr-mean-here-1" class="slide level2">
-<h2>What Does <code>nullptr</code> Mean Here?</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb38-1"><a href=""></a><span class="dt">void</span> showScore<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb38-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>score <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb38-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"score omitted</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb38-4"><a href=""></a>        <span class="cf">return</span><span class="op">;</span></span>
-<span id="cb38-5"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb38-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb38-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The function’s contract gives <code>nullptr</code> a specific meaning.</li>
-</ul>
-<!-- Slide 55 -->
-</section>
-<section id="pointer-output-parameters" class="slide level2">
-<h2>Pointer Output Parameters</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb39-1"><a href=""></a><span class="dt">bool</span> divide<span class="op">(</span><span class="dt">int</span> numerator<span class="op">,</span> <span class="dt">int</span> denominator<span class="op">,</span> <span class="dt">double</span><span class="op">*</span> result<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb39-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>denominator <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb39-3"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb39-4"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb39-5"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>result <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb39-6"><a href=""></a>        <span class="op">*</span>result <span class="op">=</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span>numerator<span class="op">)</span> <span class="op">/</span> denominator<span class="op">;</span></span>
-<span id="cb39-7"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb39-8"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb39-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 56 -->
-</section>
-<section id="multiple-outputs-with-pointers" class="slide level2">
-<h2>Multiple Outputs With Pointers</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb40-1"><a href=""></a><span class="dt">void</span> findMinMax<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">,</span></span>
-<span id="cb40-2"><a href=""></a>                <span class="dt">int</span><span class="op">*</span> minimum<span class="op">,</span> <span class="dt">int</span><span class="op">*</span> maximum<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb40-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>size <span class="op">&lt;=</span> <span class="dv">0</span><span class="op">)</span> <span class="cf">return</span><span class="op">;</span></span>
-<span id="cb40-4"><a href=""></a></span>
-<span id="cb40-5"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>minimum <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">*</span>minimum <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
-<span id="cb40-6"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>maximum <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">*</span>maximum <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
-<span id="cb40-7"><a href=""></a></span>
-<span id="cb40-8"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb40-9"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>minimum <span class="op">!=</span> <span class="kw">nullptr</span> <span class="op">&amp;&amp;</span> values<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;</span> <span class="op">*</span>minimum<span class="op">)</span></span>
-<span id="cb40-10"><a href=""></a>            <span class="op">*</span>minimum <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb40-11"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>maximum <span class="op">!=</span> <span class="kw">nullptr</span> <span class="op">&amp;&amp;</span> values<span class="op">[</span>i<span class="op">]</span> <span class="op">&gt;</span> <span class="op">*</span>maximum<span class="op">)</span></span>
-<span id="cb40-12"><a href=""></a>            <span class="op">*</span>maximum <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb40-13"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb40-14"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 57 -->
+</div></div>
+<aside class="notes">
+<p>The most important slide in this topic. <code>ptr</code> is a local copy (the two-frames diagram), so assigning to it changes only the copy. Ask students to predict before revealing: afterward <code>value</code> is 99, and <code>original</code> still holds the address of <code>value</code>; it is not <code>nullptr</code>. The third break in the coding lab (swapping the pointers instead of the values) is this same mistake.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 32 -->
 </section>
 <section id="arrays-as-pointer-parameters" class="slide level2">
 <h2>Arrays as Pointer Parameters</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb41-1"><a href=""></a><span class="dt">int</span> scores<span class="op">[</span><span class="dv">3</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">88</span><span class="op">,</span> <span class="dv">91</span><span class="op">,</span> <span class="dv">76</span><span class="op">};</span></span>
-<span id="cb41-2"><a href=""></a></span>
-<span id="cb41-3"><a href=""></a>printValues<span class="op">(</span>scores<span class="op">,</span> <span class="dv">3</span><span class="op">);</span>   <span class="co">// correct</span></span>
-<span id="cb41-4"><a href=""></a>printValues<span class="op">(</span>scores<span class="op">,</span> <span class="dv">5</span><span class="op">);</span>   <span class="co">// broken contract: reads past the array</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb22-1"><a href=""></a><span class="dt">int</span> scores<span class="op">[</span><span class="dv">3</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">88</span><span class="op">,</span> <span class="dv">91</span><span class="op">,</span> <span class="dv">76</span><span class="op">};</span></span>
+<span id="cb22-2"><a href=""></a></span>
+<span id="cb22-3"><a href=""></a>printValues<span class="op">(</span>scores<span class="op">,</span> <span class="dv">3</span><span class="op">);</span>   <span class="co">// correct</span></span>
+<span id="cb22-4"><a href=""></a>printValues<span class="op">(</span>scores<span class="op">,</span> <span class="dv">5</span><span class="op">);</span>   <span class="co">// broken contract: reads past the array</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>An array argument arrives as a pointer to its first element, as in the first topic</li>
 <li>The pointer says where the range begins; the size says where it ends</li>
 </ul>
-<!-- Slide 58 -->
+<!-- Slide 33 -->
 </section>
-<section id="do-not-return-pointers-to-locals" class="slide level2">
-<h2>Do Not Return Pointers to Locals</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb42-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> badPointer<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb42-2"><a href=""></a>    <span class="dt">int</span> local <span class="op">=</span> <span class="dv">42</span><span class="op">;</span></span>
-<span id="cb42-3"><a href=""></a>    <span class="cf">return</span> <span class="op">&amp;</span>local<span class="op">;</span></span>
-<span id="cb42-4"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="pointer-output-parameters" class="slide level2">
+<h2>Pointer Output Parameters</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb23-1"><a href=""></a><span class="dt">bool</span> divide<span class="op">(</span><span class="dt">int</span> numerator<span class="op">,</span> <span class="dt">int</span> denominator<span class="op">,</span> <span class="dt">double</span><span class="op">*</span> result<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb23-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>denominator <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb23-3"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb23-4"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb23-5"><a href=""></a>    <span class="op">*</span>result <span class="op">=</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span>numerator<span class="op">)</span> <span class="op">/</span> denominator<span class="op">;</span></span>
+<span id="cb23-6"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb23-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li><code>local</code> disappears when the function returns.</li>
-<li>The returned pointer would refer to an object that no longer exists.</li>
+<li>The return value reports success; the pointer carries the answer back</li>
+<li>The caller passes the address of a <code>double</code>: <code>divide(7, 2, &amp;answer)</code></li>
 </ul>
-<!-- Slide 59 -->
+<!-- Slide 34 -->
+</section>
+<section id="multiple-outputs-with-pointers" class="slide level2">
+<h2>Multiple Outputs With Pointers</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb24-1"><a href=""></a><span class="dt">void</span> findMinMax<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">,</span> <span class="dt">int</span><span class="op">*</span> minimum<span class="op">,</span> <span class="dt">int</span><span class="op">*</span> maximum<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb24-2"><a href=""></a>    <span class="op">*</span>minimum <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb24-3"><a href=""></a>    <span class="op">*</span>maximum <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb24-4"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb24-5"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;</span> <span class="op">*</span>minimum<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb24-6"><a href=""></a>            <span class="op">*</span>minimum <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb24-7"><a href=""></a>        <span class="op">}</span></span>
+<span id="cb24-8"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">&gt;</span> <span class="op">*</span>maximum<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb24-9"><a href=""></a>            <span class="op">*</span>maximum <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb24-10"><a href=""></a>        <span class="op">}</span></span>
+<span id="cb24-11"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb24-12"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>The caller passes <code>&amp;low</code> and <code>&amp;high</code>; one call fills both</li>
+<li>The function requires <code>size &gt; 0</code></li>
+</ul>
+<!-- Slide 35 -->
+</section>
+<section id="recall-nullptr" class="slide level2">
+<h2>Recall: <code>nullptr</code></h2>
+<ul>
+<li><code>nullptr</code> deliberately means “points to no object” (13.02)</li>
+<li>Initialize every pointer with a valid address or <code>nullptr</code></li>
+<li><code>if (ptr)</code> is shorthand for <code>if (ptr != nullptr)</code></li>
+<li>A null check is not a lifetime check: non-null does not prove the target is alive or in range</li>
+</ul>
+<aside class="notes">
+<p>One slide replaces the null-pointer basics students saw in 13.02 (“Initialize With <code>nullptr</code>”, “Valid, Null, or Indeterminate?”, “Check Before Dereferencing”). The new idea in this lecture is how <code>nullptr</code> works across a function boundary.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 36 -->
+</section>
+<section id="when-is-a-null-check-needed" class="slide level2">
+<h2>When Is a Null Check Needed?</h2>
+<ul>
+<li>Recall from Week 5: a function’s <strong>contract</strong> is what it requires from the caller and what it promises in return</li>
+<li><strong>Check</strong> when <code>nullptr</code> is part of the contract: an optional argument or a search that can fail</li>
+<li><strong>Don’t check</strong> when the function requires a real object; require a valid address, or use a reference instead</li>
+<li>A check for a case that cannot happen hides the contract instead of stating it</li>
+</ul>
+<aside class="notes">
+<p>This is why the functions earlier in this topic have no null checks: <code>printValue</code>, <code>resetScore</code>, <code>divide</code>, and <code>findMinMax</code> all require valid addresses. The next slides show the cases where <code>nullptr</code> is meaningful.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 37 -->
+</section>
+<section id="nullable-return-values" class="slide level2">
+<h2>Nullable Return Values</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb25-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> findValue<span class="op">(</span><span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">,</span> <span class="dt">int</span> target<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb25-2"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb25-3"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">==</span> target<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb25-4"><a href=""></a>            <span class="cf">return</span> <span class="op">&amp;</span>values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb25-5"><a href=""></a>        <span class="op">}</span></span>
+<span id="cb25-6"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb25-7"><a href=""></a>    <span class="cf">return</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb25-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><strong>Nullable</strong> means allowed to be <code>nullptr</code></li>
+<li>Returning <code>nullptr</code> after the loop means no element matched: “not found”</li>
+</ul>
+<aside class="notes">
+<p>Walk the two exits. The <code>return</code> inside the loop hands back the matching element’s address; reaching the end of the loop means nothing matched, so <code>nullptr</code> says “not found.” Compare 12.01’s <code>linearSearch</code>, which returned <code>-1</code>: the same idea, with a pointer instead of an index.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 38 -->
+</section>
+<section id="calling-a-nullable-return-function" class="slide level2">
+<h2>Calling a Nullable Return Function</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb26-1"><a href=""></a><span class="dt">int</span> values<span class="op">[</span><span class="dv">5</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">12</span><span class="op">,</span> <span class="dv">18</span><span class="op">,</span> <span class="dv">25</span><span class="op">,</span> <span class="dv">31</span><span class="op">,</span> <span class="dv">44</span><span class="op">};</span></span>
+<span id="cb26-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> found <span class="op">=</span> findValue<span class="op">(</span>values<span class="op">,</span> <span class="dv">5</span><span class="op">,</span> <span class="dv">25</span><span class="op">);</span></span>
+<span id="cb26-3"><a href=""></a></span>
+<span id="cb26-4"><a href=""></a><span class="cf">if</span> <span class="op">(</span>found <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb26-5"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"value: "</span> <span class="op">&lt;&lt;</span> <span class="op">*</span>found <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb26-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"index: "</span> <span class="op">&lt;&lt;</span> found <span class="op">-</span> values <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb26-7"><a href=""></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb26-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"not found</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb26-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Check before dereferencing: the search may have failed</li>
+<li><code>found - values</code> is the index, using pointer subtraction from the first topic</li>
+</ul>
+<!-- Slide 39 -->
+</section>
+<section id="required-or-optional" class="slide level2">
+<h2>Required or Optional?</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb27-1"><a href=""></a><span class="dt">void</span> addOneReference<span class="op">(</span><span class="dt">int</span><span class="op">&amp;</span> value<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb27-2"><a href=""></a>    value <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb27-3"><a href=""></a><span class="op">}</span></span>
+<span id="cb27-4"><a href=""></a></span>
+<span id="cb27-5"><a href=""></a><span class="dt">void</span> addOneIfPresent<span class="op">(</span><span class="dt">int</span><span class="op">*</span> value<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb27-6"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>value <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb27-7"><a href=""></a>        <span class="op">*</span>value <span class="op">+=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb27-8"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb27-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>Use a reference when the object is required: there is no null case to handle</li>
+<li>Use a pointer when absence is meaningful, and check for it</li>
+</ul>
+<!-- Slide 40 -->
+</section>
+<section id="what-does-nullptr-mean-here" class="slide level2">
+<h2>What Does <code>nullptr</code> Mean Here?</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb28-1"><a href=""></a><span class="dt">void</span> showScore<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> score<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb28-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>score <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb28-3"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"score omitted</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb28-4"><a href=""></a>        <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb28-5"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb28-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb28-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>The function’s contract gives <code>nullptr</code> a specific meaning</li>
+<li>Every nullable pointer needs one: “not found,” “omitted,” or “no current selection”</li>
+</ul>
+<!-- Slide 41 -->
 </section>
 <section id="pointer-parameters-in-a-prototype" class="slide level2">
 <h2>Pointer Parameters in a Prototype</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb43-1"><a href=""></a><span class="dt">void</span> printValues<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">);</span></span>
-<span id="cb43-2"><a href=""></a><span class="dt">void</span> resetScore<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">);</span></span>
-<span id="cb43-3"><a href=""></a><span class="dt">bool</span> divide<span class="op">(</span><span class="dt">int</span> numerator<span class="op">,</span> <span class="dt">int</span> denominator<span class="op">,</span> <span class="dt">double</span><span class="op">*</span> result<span class="op">);</span></span>
-<span id="cb43-4"><a href=""></a><span class="dt">void</span> printLabel<span class="op">(</span><span class="at">const</span> string<span class="op">*</span> label<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb29-1"><a href=""></a><span class="dt">void</span> printValues<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">);</span></span>
+<span id="cb29-2"><a href=""></a><span class="dt">void</span> resetScore<span class="op">(</span><span class="dt">int</span><span class="op">*</span> score<span class="op">);</span></span>
+<span id="cb29-3"><a href=""></a><span class="dt">bool</span> divide<span class="op">(</span><span class="dt">int</span> numerator<span class="op">,</span> <span class="dt">int</span> denominator<span class="op">,</span> <span class="dt">double</span><span class="op">*</span> result<span class="op">);</span></span>
+<span id="cb29-4"><a href=""></a><span class="dt">void</span> printLabel<span class="op">(</span><span class="at">const</span> string<span class="op">*</span> label<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>const</code> suggests read-only access.</li>
 <li>A pointer suggests the target may be shared, optional, or range-like.</li>
 </ul>
-<!-- Slide 60 -->
+<!-- Slide 42 -->
 </section>
 <section id="caller-responsibilities" class="slide level2">
 <h2>Caller Responsibilities</h2>
@@ -1125,7 +1135,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Pass <code>nullptr</code> only when the function contract allows it.</li>
 <li>Keep pointer ranges paired with the correct boundary.</li>
 </ul>
-<!-- Slide 61 -->
+<!-- Slide 43 -->
 </section>
 <section id="use-the-least-powerful-parameter" class="slide level2">
 <h2>Use the Least Powerful Parameter</h2>
@@ -1154,30 +1164,237 @@ Dr.&nbsp;Caleb Fowler
 <td>Pointer</td>
 </tr>
 <tr class="odd">
+<td>Search may fail</td>
+<td>Pointer return or index sentinel</td>
+</tr>
+<tr class="even">
 <td>Raw array range</td>
 <td>Pointer plus size or begin/end</td>
 </tr>
 </tbody>
 </table>
-<!-- Slide 62 -->
-</section>
-<section id="passing-pointers-summary" class="slide level2">
-<h2>Passing Pointers Summary</h2>
 <ul>
-<li>Passing a pointer copies an address into a local parameter.</li>
-<li>Changing <code>*ptr</code> can change the caller’s object; changing <code>ptr</code> changes only the local pointer copy.</li>
+<li>This is Sean Parent’s “no raw pointers” in practice (13.02): reach for a pointer only when nothing weaker works</li>
 </ul>
-<!-- Slide 63 -->
+<!-- Slide 44 -->
+</section>
+<section id="pointers-and-functions-summary" class="slide level2">
+<h2>Pointers and Functions Summary</h2>
+<ul>
+<li>Passing a pointer copies an address; changing <code>*ptr</code> changes the caller’s object, changing <code>ptr</code> changes only the local copy</li>
+<li><code>nullptr</code> represents intentional absence; check for it only where the contract allows it</li>
+<li>Use the least powerful parameter style that expresses the function’s contract</li>
+</ul>
+<!-- Slide 45 -->
+<!-- Topic 2x: Coding Lab: Pointers and Functions -->
+<!-- Slides 46–49 -->
+</section></section>
+<section>
+<section id="coding-lab-pointers-and-functions" class="title-slide slide level1 center">
+<h1>Coding Lab: Pointers and Functions</h1>
+<aside class="notes">
+<p>Slides 46–49</p>
+<p>About 25 minutes. Part 1 builds the four functions; Part 2 breaks them on purpose.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 46 -->
+</section>
+<section id="part-1-send-pointers-to-functions" class="slide level2 smaller">
+<h2>Part 1: Send Pointers to Functions</h2>
+<p>Write these four functions. Call the first three from <code>main</code> with <code>int exam = 85;</code> and <code>int quiz = 70;</code> and call <code>average</code> with <code>int scores[4] = {85, 70, 92, 78};</code></p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Job</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>void showScore(const int* score)</code></td>
+<td>Display the <code>int</code> the pointer leads to</td>
+</tr>
+<tr class="even">
+<td><code>void addBonus(int* score, int bonus)</code></td>
+<td>Add <code>bonus</code> to the caller’s score</td>
+</tr>
+<tr class="odd">
+<td><code>void swapValues(int* a, int* b)</code></td>
+<td>Exchange the caller’s two <code>int</code>s</td>
+</tr>
+<tr class="even">
+<td><code>double average(const int* scores, int size)</code></td>
+<td>Return the average of the caller’s array</td>
+</tr>
+</tbody>
+</table>
+<p>Expected output:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode numberSource text number-lines code-with-copy"><code class="sourceCode"><span id="cb30-1"><a href=""></a>Exam: 85</span>
+<span id="cb30-2"><a href=""></a>Exam after bonus: 90</span>
+<span id="cb30-3"><a href=""></a>After swap: exam = 70, quiz = 90</span>
+<span id="cb30-4"><a href=""></a>Average: 81.25</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<aside class="notes">
+<p>Solution: <code>cpp/coding_lab_pointers.cpp</code>. Watch for students who pass <code>exam</code> instead of <code>&amp;exam</code>, who forget the <code>*</code> inside the function, who write <code>swapValues</code> by swapping the pointers, and who compute <code>average</code> with integer division (81 instead of 81.25). Pass the array as <code>scores</code>, not <code>&amp;scores</code>: the array name already decays to <code>int*</code>. Those three mistakes are exactly what Part 2 explores, so let them happen.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 47 -->
+</section>
+<section id="part-2-break-it" class="slide level2 smaller">
+<h2>Part 2: Break It</h2>
+<p>Make <strong>one</strong> change at a time. <strong>Predict</strong> what will happen, then compile and run. Undo the change before the next one.</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Call <code>addBonus(exam, 5);</code> (no <code>&amp;</code>)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Inside <code>addBonus</code>, write <code>score += bonus;</code> (no <code>*</code>)</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Inside <code>swapValues</code>, swap the pointers: <code>int* temp = a; a = b; b = temp;</code></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Inside <code>showScore</code>, add <code>*score = 0;</code></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Call <code>addBonus(nullptr, 5);</code></td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Call <code>average(scores, 5);</code> (the array has 4 elements)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>For each change: Does it compile? Does it run? Is the output right?</li>
+</ul>
+<aside class="notes">
+<p>Give students about 10 minutes. Ask for predictions out loud before anyone compiles. Results are on the next slide; every one was tested with g++ (-Wall -Wextra).</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 48 -->
+</section>
+<section id="break-it-answers-to-slide-48" class="slide level2 smaller">
+<h2>Break It: Answers to Slide 48</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>What happened</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Compile error: invalid conversion from <code>int</code> to <code>int*</code></td>
+<td>The parameter needs an address, and <code>exam</code> is a value</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Compiles with <strong>no warnings</strong>; <code>exam</code> stays 85</td>
+<td><code>score += bonus</code> moves the local pointer instead of changing the target</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Compiles; nothing is swapped</td>
+<td>Changing <code>a</code> and <code>b</code> changes only the local copies (<code>ptr</code> versus <code>*ptr</code>)</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Compile error: assignment of read-only location</td>
+<td><code>const int*</code> lets the compiler enforce read-only access</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Crashes (segmentation fault)</td>
+<td><code>addBonus</code> requires a valid address; <code>nullptr</code> breaks its contract</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Compiles with <strong>no warnings</strong>; prints a garbage average that changes from run to run</td>
+<td>The pointer carries no size; <code>average</code> reads past the end of the array (undefined behavior)</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Loud errors (1, 4, 5) are easy to find; silent ones (2, 3, 6) are why we predict, trace, and test</li>
+</ul>
+<aside class="notes">
+<p>Debrief order: start with 2, the most dangerous because the compiler gives no warning at all. Connect 6 to the first topic: the size must travel separately, and nothing checks it. Connect 3 to the “Changing <code>ptr</code> Versus Changing <code>*ptr</code>” slide and 5 to “When Is a Null Check Needed?”: the fix for 5 is to keep the contract (pass a real address) or use a reference, not to add a null check everywhere. Exit status 139 on Linux and macOS means the program was stopped for an invalid memory access.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 49 -->
 </section></section>
 <section id="key-takeaways" class="title-slide slide level1 center">
 <h1>Key Takeaways</h1>
 <ul>
 <li>An array name becomes a pointer to its first element; pointer arithmetic moves by whole elements, and the size must travel separately</li>
-<li><code>nullptr</code> represents intentional absence and must have a documented meaning</li>
-<li>Passing a pointer copies an address, while dereferencing it may share access to caller-owned data</li>
+<li>Passing a pointer copies an address; dereferencing it reaches the caller’s object</li>
+<li><code>nullptr</code> represents intentional absence; check for it only where the contract allows it</li>
 <li>Use the least powerful parameter style that expresses the function’s contract</li>
 </ul>
-<!-- Slide 64 -->
+<!-- Slide 50 -->
 </section>
 
 <section id="next-time" class="title-slide slide level1 center">
@@ -1187,13 +1404,13 @@ Dr.&nbsp;Caleb Fowler
 <li>Pseudodynamic memory on the stack and heap</li>
 <li>Dynamic memory: resizing arrays</li>
 </ul>
-<!-- Slide 65 -->
+<!-- Slide 51 -->
 </section>
 
 <section>
 <section id="appendix" class="title-slide slide level1 center">
 <h1>Appendix</h1>
-<!-- Slide 66 -->
+<!-- Slide 52 -->
 </section>
 <section id="arrays-and-pointers-good-practices" class="slide level2">
 <h2>Arrays and Pointers: Good Practices</h2>
@@ -1203,7 +1420,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Use <code>const</code> for read-only access</li>
 <li>Prefer containers when the size should travel with the data</li>
 </ul>
-<!-- Slide 67 -->
+<!-- Slide 53 -->
 </section>
 <section id="arrays-and-pointers-common-mistakes" class="slide level2">
 <h2>Arrays and Pointers: Common Mistakes</h2>
@@ -1213,20 +1430,20 @@ Dr.&nbsp;Caleb Fowler
 <li>Comparing or subtracting pointers into different arrays</li>
 <li>Passing a pointer with a size that exceeds the actual range</li>
 </ul>
-<!-- Slide 68 -->
+<!-- Slide 54 -->
 </section>
 <section id="arrays-and-pointers-more-examples" class="slide level2">
 <h2>Arrays and Pointers: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb44-1"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> begin<span class="op">,</span> <span class="at">const</span> <span class="dt">int</span><span class="op">*</span> end<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb44-2"><a href=""></a>    <span class="dt">int</span> total <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb44-3"><a href=""></a>    <span class="dt">int</span> count <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb44-4"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> begin<span class="op">;</span> ptr <span class="op">!=</span> end<span class="op">;</span> ptr<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb44-5"><a href=""></a>        total <span class="op">+=</span> <span class="op">*</span>ptr<span class="op">;</span></span>
-<span id="cb44-6"><a href=""></a>        count<span class="op">++;</span></span>
-<span id="cb44-7"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb44-8"><a href=""></a>    <span class="cf">return</span> count <span class="op">==</span> <span class="dv">0</span> <span class="op">?</span> <span class="fl">0.0</span> <span class="op">:</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span>total<span class="op">)</span> <span class="op">/</span> count<span class="op">;</span></span>
-<span id="cb44-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 69 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb31-1"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> begin<span class="op">,</span> <span class="at">const</span> <span class="dt">int</span><span class="op">*</span> end<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb31-2"><a href=""></a>    <span class="dt">int</span> total <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb31-3"><a href=""></a>    <span class="dt">int</span> count <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb31-4"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> ptr <span class="op">=</span> begin<span class="op">;</span> ptr <span class="op">!=</span> end<span class="op">;</span> ptr<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb31-5"><a href=""></a>        total <span class="op">+=</span> <span class="op">*</span>ptr<span class="op">;</span></span>
+<span id="cb31-6"><a href=""></a>        count<span class="op">++;</span></span>
+<span id="cb31-7"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb31-8"><a href=""></a>    <span class="cf">return</span> count <span class="op">==</span> <span class="dv">0</span> <span class="op">?</span> <span class="fl">0.0</span> <span class="op">:</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span>total<span class="op">)</span> <span class="op">/</span> count<span class="op">;</span></span>
+<span id="cb31-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 55 -->
 </section>
 <section id="arrays-and-pointers-practice-problems" class="slide level2">
 <h2>Arrays and Pointers: Practice Problems</h2>
@@ -1235,7 +1452,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Write a function that receives begin and end pointers and returns the largest value in the range.</li>
 <li>Given <code>int* a = values + 1;</code> and <code>int* b = values + 4;</code>, predict <code>b - a</code>, <code>*a</code>, and <code>*(b - 1)</code>.</li>
 </ol>
-<!-- Slide 70 -->
+<!-- Slide 56 -->
 </section>
 <section id="arrays-and-pointers-ai-search-terms" class="slide level2">
 <h2>Arrays and Pointers: AI Search Terms</h2>
@@ -1247,7 +1464,7 @@ Dr.&nbsp;Caleb Fowler
 <li>C++ reference to array preserve size</li>
 <li>C++ multidimensional array decay</li>
 </ul>
-<!-- Slide 71 -->
+<!-- Slide 57 -->
 </section>
 <section id="arrays-and-pointers-questions-for-reflection" class="slide level2">
 <h2>Arrays and Pointers: Questions for Reflection</h2>
@@ -1257,125 +1474,69 @@ Dr.&nbsp;Caleb Fowler
 <li>When is pointer-plus-size clearer than begin-and-end pointers?</li>
 <li>What guarantee does a container reference preserve that a raw pointer cannot?</li>
 </ul>
-<!-- Slide 72 -->
+<!-- Slide 58 -->
 </section>
-<section id="null-pointers-good-practices" class="slide level2">
-<h2>Null Pointers: Good Practices</h2>
-<ul>
-<li>Initialize every optional pointer with a valid address or <code>nullptr</code></li>
-<li>Test nullable pointers before <code>*ptr</code> and <code>ptr-&gt;member</code></li>
-<li>Prefer references when a function requires an object</li>
-</ul>
-<!-- Slide 73 -->
-</section>
-<section id="null-pointers-common-mistakes" class="slide level2">
-<h2>Null Pointers: Common Mistakes</h2>
-<ul>
-<li>Treating an uninitialized pointer as though it were null</li>
-<li>Assuming non-null automatically means live and in bounds</li>
-<li>Using <code>nullptr</code> without documenting what absence means</li>
-</ul>
-<!-- Slide 74 -->
-</section>
-<section id="null-pointers-more-examples" class="slide level2">
-<h2>Null Pointers: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb45-1"><a href=""></a><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> chooseLarger<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> first<span class="op">,</span> <span class="at">const</span> <span class="dt">int</span><span class="op">*</span> second<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb45-2"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>first <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="cf">return</span> second<span class="op">;</span></span>
-<span id="cb45-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>second <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="cf">return</span> first<span class="op">;</span></span>
-<span id="cb45-4"><a href=""></a>    <span class="cf">return</span> <span class="op">*</span>first <span class="op">&gt;=</span> <span class="op">*</span>second <span class="op">?</span> first <span class="op">:</span> second<span class="op">;</span></span>
-<span id="cb45-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 75 -->
-</section>
-<section id="null-pointers-practice-problems" class="slide level2">
-<h2>Null Pointers: Practice Problems</h2>
-<ol type="1">
-<li>Write a search function that returns <code>nullptr</code> when a value is absent.</li>
-<li>Call the function and print either the matching index or <code>not found</code>.</li>
-<li>Redesign a required pointer parameter as a reference parameter.</li>
-</ol>
-<!-- Slide 76 -->
-</section>
-<section id="null-pointers-ai-search-terms" class="slide level2">
-<h2>Null Pointers: AI Search Terms</h2>
-<ul>
-<li>C++ nullptr type-safe null pointer</li>
-<li>C++ nullable pointer parameter</li>
-<li>C++ pointer Boolean conversion</li>
-<li>C++ nullptr overload resolution</li>
-<li>C++ null pointer versus dangling pointer</li>
-</ul>
-<!-- Slide 77 -->
-</section>
-<section id="null-pointers-questions-for-reflection" class="slide level2">
-<h2>Null Pointers: Questions for Reflection</h2>
-<ul>
-<li>When should absence be represented by <code>nullptr</code>?</li>
-<li>Why does a null check establish less than full pointer validity?</li>
-<li>How does a nullable pointer change a function’s contract for its caller?</li>
-</ul>
-<!-- Slide 78 -->
-</section>
-<section id="passing-pointers-good-practices" class="slide level2">
-<h2>Passing Pointers: Good Practices</h2>
+<section id="pointers-and-functions-good-practices" class="slide level2">
+<h2>Pointers and Functions: Good Practices</h2>
 <ul>
 <li>Use <code>const</code> when the function should not modify the pointed-to object</li>
-<li>Check nullable parameters before dereferencing</li>
 <li>Prefer references when the target is required</li>
+<li>Use a pointer parameter or return when absence is meaningful, and document what <code>nullptr</code> means</li>
+<li>Check for <code>nullptr</code> only where the contract allows it</li>
 </ul>
-<!-- Slide 79 -->
+<!-- Slide 59 -->
 </section>
-<section id="passing-pointers-common-mistakes" class="slide level2">
-<h2>Passing Pointers: Common Mistakes</h2>
+<section id="pointers-and-functions-common-mistakes" class="slide level2">
+<h2>Pointers and Functions: Common Mistakes</h2>
 <ul>
 <li>Forgetting that the pointer parameter itself is a local copy</li>
 <li>Changing <code>ptr</code> when the intended change was <code>*ptr</code></li>
-<li>Returning the address of a local variable</li>
+<li>Treating an uninitialized pointer as though it were null</li>
+<li>Assuming non-null automatically means live and in bounds</li>
 </ul>
-<!-- Slide 80 -->
+<!-- Slide 60 -->
 </section>
-<section id="passing-pointers-more-examples" class="slide level2">
-<h2>Passing Pointers: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb46-1"><a href=""></a><span class="dt">bool</span> getFirstPositive<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">,</span> <span class="dt">int</span><span class="op">*</span> result<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb46-2"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb46-3"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb46-4"><a href=""></a>            <span class="cf">if</span> <span class="op">(</span>result <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb46-5"><a href=""></a>                <span class="op">*</span>result <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb46-6"><a href=""></a>            <span class="op">}</span></span>
-<span id="cb46-7"><a href=""></a>            <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb46-8"><a href=""></a>        <span class="op">}</span></span>
-<span id="cb46-9"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb46-10"><a href=""></a>    <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb46-11"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 81 -->
+<section id="pointers-and-functions-more-examples" class="slide level2">
+<h2>Pointers and Functions: More Examples</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb32-1"><a href=""></a><span class="dt">bool</span> getFirstPositive<span class="op">(</span><span class="at">const</span> <span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span> size<span class="op">,</span> <span class="dt">int</span><span class="op">*</span> result<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb32-2"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb32-3"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb32-4"><a href=""></a>            <span class="op">*</span>result <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb32-5"><a href=""></a>            <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb32-6"><a href=""></a>        <span class="op">}</span></span>
+<span id="cb32-7"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb32-8"><a href=""></a>    <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb32-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 61 -->
 </section>
-<section id="passing-pointers-practice-problems" class="slide level2">
-<h2>Passing Pointers: Practice Problems</h2>
+<section id="pointers-and-functions-practice-problems" class="slide level2">
+<h2>Pointers and Functions: Practice Problems</h2>
 <ol type="1">
-<li>Write a function that receives <code>const int* value</code> and prints it only when non-null.</li>
-<li>Write a function that receives <code>int* value</code> and sets the target to zero when non-null.</li>
-<li>Explain when the same function would be clearer with an <code>int&amp;</code> parameter.</li>
+<li>Write <code>void resetScore(int* score)</code> and trace a call with <code>&amp;exam</code>.</li>
+<li>Write a search function that returns <code>nullptr</code> when a value is absent, then print the matching index or <code>not found</code>.</li>
+<li>Redesign a required pointer parameter as a reference parameter and explain the change.</li>
 </ol>
-<!-- Slide 82 -->
+<!-- Slide 62 -->
 </section>
-<section id="passing-pointers-ai-search-terms" class="slide level2">
-<h2>Passing Pointers: AI Search Terms</h2>
+<section id="pointers-and-functions-ai-search-terms" class="slide level2">
+<h2>Pointers and Functions: AI Search Terms</h2>
 <ul>
-<li>C++ pointer parameters</li>
-<li>C++ pointer passed by value</li>
+<li>C++ pointer parameters passed by value</li>
 <li>C++ const pointer parameter</li>
-<li>C++ nullable pointer parameter</li>
 <li>C++ output parameter pointer</li>
+<li>C++ nullptr nullable pointer parameter</li>
+<li>C++ null pointer versus dangling pointer</li>
 </ul>
-<!-- Slide 83 -->
+<!-- Slide 63 -->
 </section>
-<section id="passing-pointers-questions-for-reflection" class="slide level2">
-<h2>Passing Pointers: Questions for Reflection</h2>
+<section id="pointers-and-functions-questions-for-reflection" class="slide level2">
+<h2>Pointers and Functions: Questions for Reflection</h2>
 <ul>
 <li>What changes when a function assigns to <code>ptr</code> instead of <code>*ptr</code>?</li>
-<li>What responsibilities does a caller accept when passing a pointer?</li>
-<li>How does the function signature reveal whether a parameter is required, optional, read-only, or writable?</li>
+<li>When should absence be represented by <code>nullptr</code>?</li>
+<li>How does a function signature reveal whether a parameter is required, optional, read-only, or writable?</li>
 </ul>
-<!-- Slide 84 -->
+<!-- Slide 64 -->
 
 </section></section>
     </div>
