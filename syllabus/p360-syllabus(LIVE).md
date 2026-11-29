@@ -142,6 +142,7 @@ The assignment pages below contain the detailed requirements, checklists, and su
 | Homework 5 | Use counters, compound assignment, `break`, `continue`, input-failure recovery, and assertions | Sunday, November 1, 2026 | [Homework 5](../hw/Programming%20Homework%205.html) |
 | Homework 6 | Save and load file data, process fixed-size and multidimensional arrays, and produce a report | Sunday, November 15, 2026 | [Homework 6](../hw/Programming%20Homework%206.html) |
 | Homework 7 | Apply pointers, pointer parameters, dynamic allocation, dynamic arrays, and safe cleanup | Sunday, November 29, 2026 | [Homework 7](../hw/Programming%20Homework%207.html) |
+| Extra Credit | Review loops, file I/O, arrays, multidimensional and `std::array`, and pointers in one personalized program | Thursday, December 17, 2026 | [Extra Credit](../hw/Programming%20Homework%20Extra%20Credit.html) |
 | Final Programming Assignment | Create a text adventure using collections, functions, command processing, persistent state, and connected locations | Thursday, December 17, 2026 — no late submissions | [Final Programming Assignment](../hw/Programming%20Homework%20Final.html) |
 
 ### Grade Plan
@@ -214,6 +215,7 @@ The syllabus is the authoritative source for assignment due dates. All dates bel
 | Homework 5 | November 1, 2026 |
 | Homework 6 | November 15, 2026 |
 | Homework 7 | November 29, 2026 |
+| Extra Credit | Thursday, December 17, 2026 |
 | **Final Programming Assignment** | **Thursday, December 17, 2026 — no late submissions** |
 
 This class has new homework assignments designed to put you ahead of the ChatBots. After all, why should you be well paid when an organization can just hire someone for minimum wage and have them use ChatGPT? The answer is you are going to bring more value to your employer than a ChatBot. Therefore, you should be paid more. That’s what we will work on here. That means the homework is less about coding and more about understanding larger coding concepts and how they fit together in your program. We will discuss this in greater detail in class.

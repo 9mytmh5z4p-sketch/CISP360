@@ -1,34 +1,22 @@
 <!-- Topic 4: Dynamic Memory -->
-<!-- Slides 63–80 -->
+<!-- Slides 51–67 -->
 
 # Dynamic Memory
-<!-- Slide 63 -->
+<!-- Slide 51 -->
 
 ## When the Data Changes the Size {.smaller}
 
 - Heap pseudodynamic memory chooses a size when the allocation is created.
-- Truly dynamic memory changes allocation size as the program's data changes.
+- Truly dynamic memory replaces the allocation with a different-sized one as the program's data changes.
 
 The program does not ask the user for a new length each time. The data operation itself creates the need for a different array size.
 
 ::: notes
-Slides 63–80
+Slides 51–67
 This topic is organized around `rdaa.cpp`, the real dynamically allocated array example.
 :::
 
-<!-- Slide 64 -->
-
----
-
-## rdaa.cpp {.smaller}
-
-```{.cpp}
-{{< include assets/rdaa.cpp >}}
-```
-
-This file is the complete example that the next slides dissect.
-
-<!-- Slide 65 -->
+<!-- Slide 52 -->
 
 ---
 
@@ -40,99 +28,121 @@ This file is the complete example that the next slides dissect.
 
 Each size change is really a new allocation plus a transfer of the values that still matter.
 
-<!-- Slide 66 -->
+<!-- Slide 53 -->
 
 ---
 
 ## Start With One Element
 
 ```{.cpp}
-int* pInt = nullptr;
-int size = 1;
-
-pInt = new int[size];
-pInt[0] = 10;
+int length = 1;
+int* values = new int[length];
+values[0] = 10;
 ```
 
-At this moment, `pInt` owns a heap array with exactly one element.
+At this moment, `values` owns a heap array with exactly one element.
 
-<!-- Slide 67 -->
+<!-- Slide 54 -->
 
 ---
 
 ## Grow in Response to New Data
 
 ```{.cpp}
-int* pTemp = nullptr;
-size++;
-pTemp = new int[size];
-
-pTemp[0] = pInt[0];
-pTemp[1] = 20;
+int* temporary = new int[length + 1];
+temporary[0] = values[0];
+temporary[1] = 20;
 ```
 
-The new value `20` requires a larger array. The old value is copied before ownership changes.
+The new value `20` requires a larger array. The old value is copied while both arrays are alive.
 
-<!-- Slide 68 -->
+<!-- Slide 55 -->
 
 ---
 
 ## Transfer Ownership After Copy
 
 ```{.cpp}
-delete[] pInt;
-pInt = pTemp;
-pTemp = nullptr;
+delete[] values;
+values = temporary;
+temporary = nullptr;
+length++;
 ```
 
-`pInt` becomes the owner of the larger array only after the old array has been released.
+`values` becomes the owner of the larger array only after the old array has been released. The length changes last.
 
-<!-- Slide 69 -->
+<!-- Slide 56 -->
+
+---
+
+## Picture the Grow Step
+
+![](images/resize_grow.svg){fig-align="center" style="height: 420px; width: auto;"}
+
+::: notes
+Walk the three rows. In row 1 two heap arrays exist at once. In row 2 `values` still holds the released array's address, so it must not be used. In row 3 `values` takes over the new array, `temporary` lets go, and only then does `length` change.
+:::
+
+<!-- Slide 57 -->
 
 ---
 
 ## Shrink When Data Is Removed
 
 ```{.cpp}
-size--;
-pTemp = new int[size];
-pTemp[0] = pInt[0];
+temporary = new int[length - 1];
+temporary[0] = values[0];
 
-delete[] pInt;
-pInt = pTemp;
-pTemp = nullptr;
+delete[] values;
+values = temporary;
+temporary = nullptr;
+length--;
 ```
 
 Removing data from the right means the retained values fit in a smaller allocation.
 
-<!-- Slide 70 -->
+<!-- Slide 58 -->
+
+---
+
+## Picture the Shrink Step
+
+![](images/resize_shrink.svg){fig-align="center" style="height: 420px; width: auto;"}
+
+::: notes
+Same three rows as growing: copy the kept values while both arrays are alive, release the old array, transfer ownership, and only then update `length`.
+:::
+
+<!-- Slide 59 -->
 
 ---
 
 ## Finish the Ownership Contract
 
 ```{.cpp}
-delete[] pInt;
-pInt = nullptr;
+delete[] values;
+values = nullptr;
 ```
 
-After the final print, `pInt` still owns a heap allocation. The program should release that last array before it ends.
+After the final print, `values` still owns a heap array. `rdaa.cpp` ends by releasing it; without these two lines the program leaks the array (AddressSanitizer reports 4 bytes leaked).
 
-<!-- Slide 71 -->
+<!-- Slide 60 -->
 
 ---
 
 ## Trace the Size Changes
 
-| Moment | Owner | Size | Stored values |
+**Predict:** what prints after each stage?
+
+::: {.fragment}
+| Moment | Owner | `length` | Stored values (printed) |
 |---|---|---:|---|
-| Start | `pInt` | 1 | `10` |
-| After grow | `pInt` | 2 | `10 20` |
-| After shrink | `pInt` | 1 | `10` |
+| Start | `values` | 1 | `10` |
+| After grow | `values` | 2 | `10 20` |
+| After shrink | `values` | 1 | `10` |
+:::
 
-**Predict:** what would print after each stage?
-
-<!-- Slide 72 -->
+<!-- Slide 61 -->
 
 ---
 
@@ -142,7 +152,7 @@ After the final print, `pInt` still owns a heap allocation. The program should r
 - Resizing means allocating a different block and preserving the desired values.
 - Ownership transfers only after the copy succeeds.
 
-<!-- Slide 73 -->
+<!-- Slide 62 -->
 
 ---
 
@@ -155,21 +165,43 @@ After the final print, `pInt` still owns a heap allocation. The program should r
 5. Point the owner to the new array.
 6. Update the tracked length.
 
-<!-- Slide 74 -->
+<!-- Slide 63 -->
 
 ---
 
-## How Many Elements Should Be Copied?
+## Predict: Pass the Pointer by Value {.smaller}
 
 ```{.cpp}
-int copyCount = oldLength;
-if (newLength < oldLength)
-    copyCount = newLength;
+void appendCopy(int* values, int& length, int value)
+{
+    int* temporary = new int[length + 1];
+    for (int i = 0; i < length; i++)
+        temporary[i] = values[i];
+    temporary[length] = value;
+    delete[] values;
+    values = temporary;
+    length++;
+}
+
+int length = 2;
+int* scores = new int[length]{10, 20};
+appendCopy(scores, length, 30);
 ```
 
-The general rule is `min(oldLength, newLength)`.
+**Predict:** after the call, what does `scores` hold? Is `scores[0]` safe to read?
 
-<!-- Slide 75 -->
+::: {.fragment}
+- `scores` still holds the **old** address, and that array was deleted. Reading it is undefined behavior, and the new array is leaked.
+- `length` was passed by reference, so it is now 3, describing an array the caller cannot reach.
+- Recall 14.01, Changing `ptr` Versus Changing `*ptr`: assigning to a pointer parameter changes only the local copy.
+- **Fix:** `int*& values`, a reference to the caller's pointer, so `values = temporary` changes the caller's `scores`.
+:::
+
+::: notes
+Tested with AddressSanitizer: reading `scores[0]` after the call reports heap-use-after-free. `int*&` reads right to left: a reference to a pointer to `int`. It is the same idea as `int& length`, applied to a pointer variable.
+:::
+
+<!-- Slide 64 -->
 
 ---
 
@@ -191,13 +223,13 @@ void append(int*& values, int& length, int value)
 }
 ```
 
-Both pointer and length use reference parameters because the function changes the caller's state.
+Both pointer and length use reference parameters because the function changes the caller's state: `int*&` lets `values = temporary` reach the caller's pointer.
 
-<!-- Slide 76 -->
+<!-- Slide 65 -->
 
 ---
 
-## Remove the Last Element
+## Remove the Last Element {.smaller}
 
 ```{.cpp}
 bool removeLast(int*& values, int& length)
@@ -214,57 +246,27 @@ bool removeLast(int*& values, int& length)
 
     delete[] values;
     values = temporary;
+    temporary = nullptr;
     length--;
     return true;
 }
 ```
 
-<!-- Slide 77 -->
+**Predict:** `length` is 1. What do `values` and `length` hold after the call?
 
----
+::: {.fragment}
+- No new array is allocated, the loop runs zero times, and the one-element array is released: `values` is `nullptr` and `length` is 0, our zero-length policy.
+- Unlike the pseudodynamic `removeLast`, which only shortened the logical length, this version gives memory back.
+:::
 
-## Resize to Any Length {.smaller}
-
-```{.cpp}
-void resize(int*& values, int& length, int newLength)
-{
-    if (newLength < 0 || newLength == length)
-        return;
-
-    int* temporary = nullptr;
-    if (newLength > 0)
-        temporary = new int[newLength]{};
-
-    int copyCount = length;
-    if (newLength < length)
-        copyCount = newLength;
-
-    for (int i = 0; i < copyCount; i++)
-        temporary[i] = values[i];
-
-    delete[] values;
-    values = temporary;
-    length = newLength;
-}
-```
-
-<!-- Slide 78 -->
-
----
-
-## The Cost of Resizing
-
-- Allocating a new block requires work proportional to the requested storage.
-- Copying retained elements takes O(N) time.
-- Growing by one element repeatedly can perform many unnecessary copies.
-
-<!-- Slide 79 -->
+<!-- Slide 66 -->
 
 ---
 
 ## Summary
 
-- Dynamic memory changes the allocation when the program's data requires a different size.
+- Dynamic memory replaces the allocation when the program's data requires a different size.
 - A resize is allocate, copy, release, transfer ownership, and update length.
+- 15.01 practices this: resizing to any length, the cost of growing one element at a time, and growing by doubling.
 
-<!-- Slide 80 -->
+<!-- Slide 67 -->

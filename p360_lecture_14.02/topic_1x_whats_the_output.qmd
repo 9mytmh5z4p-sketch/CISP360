@@ -1,0 +1,101 @@
+<!-- Topic 1x: What's the Output? Stack or Heap? (activity after new and delete) -->
+<!-- Slides 19–22 -->
+
+# What's the Output? Stack or Heap?
+
+::: notes
+Slides 19–22
+
+About 10 minutes, right after `new` and `delete`. Students work alone and write an answer for every name before talking to a neighbor. Then reveal the answers and the picture. The program is in `cpp/stack_or_heap.cpp`; it compiles cleanly and has no leaks.
+
+Heads-up: `new int[count]{...}` (a heap array) is formally introduced in Pseudodynamic Memory - Heap. Tell students it reserves `count` ints on the heap in one block; the details come later today.
+:::
+
+<!-- Slide 19 -->
+
+---
+
+## Where Does Each One Live? {.smaller}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+```{.cpp}
+int main()
+{
+    int count = 3;
+    double prices[4] = {1.50, 2.00, 3.25, 4.00};
+    int* bonus = new int{10};
+    int* scores = new int[count]{90, 85, 77};
+    double* temperature = new double{98.6};
+    char grades[3] = {'A', 'B', 'C'};
+
+    delete temperature;
+    temperature = nullptr;
+
+    // <-- At this line: stack or heap?
+
+    delete bonus;
+    bonus = nullptr;
+    delete[] scores;
+    scores = nullptr;
+    return 0;
+}
+```
+:::
+
+::: {.column width="42%"}
+At the marked line, near the end of the program, does each one live on the **stack** or the **heap**?
+
+1. `count`
+2. `prices`
+3. `grades`
+4. `bonus`
+5. the `int` that `bonus` points to
+6. `scores`
+7. the array that `scores` points to
+8. `temperature`
+9. the `double` that `temperature` pointed to
+:::
+
+::::
+
+::: notes
+Expect two traps. First, students put `bonus` and `scores` on the heap; the pointer variables are local, so they are on the stack, and only what they point to is on the heap. Second, item 9 was deleted, so it is on neither. Let students argue about item 9 before revealing.
+:::
+
+<!-- Slide 20 -->
+
+---
+
+## Stack or Heap? Answers {.smaller}
+
+| # | Name | Where | Why |
+|---|---|---|---|
+| 1 | `count` | Stack | Local scalar variable |
+| 2 | `prices` | Stack | Local array |
+| 3 | `grades` | Stack | Local array |
+| 4 | `bonus` | Stack | The pointer is a local variable |
+| 5 | `*bonus` (10) | Heap | Made by `new`; not deleted yet |
+| 6 | `scores` | Stack | The pointer is a local variable |
+| 7 | `scores[0]`–`scores[2]` | Heap | Made by `new[]`; not deleted yet |
+| 8 | `temperature` | Stack | The pointer still exists; it now holds `nullptr` |
+| 9 | the `double` 98.6 | **Neither** | `delete` released it; it no longer exists |
+
+::: notes
+Ask who got item 9. `delete temperature` releases the heap object, not the pointer variable; the pointer stays on the stack until `main` ends, which is why we set it to `nullptr`.
+:::
+
+<!-- Slide 21 -->
+
+---
+
+## Picture the Memory
+
+![](images/stack_or_heap.svg){fig-align="center" style="height: 380px; width: auto;"}
+
+::: notes
+Every name in the program is a stack variable. Heap objects have no names of their own; the program reaches them only through the addresses stored in `bonus` and `scores`. If those pointers were lost before `delete`, the heap objects would be unreachable: a memory leak, which is next lecture's topic.
+:::
+
+<!-- Slide 22 -->

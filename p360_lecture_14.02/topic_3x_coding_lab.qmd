@@ -1,0 +1,95 @@
+<!-- Topic 3x: Coding Lab: A Pseudodynamic Array -->
+<!-- Slides 47–50 -->
+
+# Coding Lab: A Pseudodynamic Array
+
+::: notes
+Slides 47–50
+
+About 25 minutes. Part 1 builds the heap flavor of a pseudodynamic array; Part 2 breaks it on purpose. Solution: `cpp/coding_lab_pseudodynamic.cpp`.
+:::
+
+<!-- Slide 47 -->
+
+## Part 1: Build a Pseudodynamic Array {.smaller}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+Start from `coding_lab_pseudodynamic_starter.cpp`. The functions `readScores`, `display`, `average`, and `highest` are already written. You write `main`:
+
+1. Ask how many scores; repeat until the answer is `0` or more
+2. If it is `0`, print `No scores entered.` and stop
+3. Allocate exactly that many `int`s with `new[]`
+4. Call the four functions
+5. Release the array with `delete[]` and set the pointer to `nullptr`
+
+**Stretch:** write the stack flavor too: `const int CAPACITY = 10;`, and validate `0` through `CAPACITY`.
+:::
+
+::: {.column width="42%"}
+Sample run:
+
+```text
+How many scores? 4
+Score 1: 88
+Score 2: 92
+Score 3: 75
+Score 4: 80
+Scores: 88 92 75 80
+Average: 83.75
+Highest: 92
+```
+
+Test with `-3` (then a valid answer), `0`, `1`, and `4` scores.
+:::
+
+::::
+
+::: notes
+Hand out `cpp/coding_lab_pseudodynamic_starter.cpp` (TODO 1–5 mark the work); the full solution is `cpp/coding_lab_pseudodynamic.cpp`. The starter keeps the lab on today's new material, the `new[]` lifecycle, instead of re-practicing 12.01's array functions. Watch for students who allocate before validating, who use `delete` instead of `delete[]`, and who forget to set the pointer to `nullptr`. Both `average` and `highest` assume `length` is at least 1; that is why step 2 stops on 0.
+:::
+
+<!-- Slide 48 -->
+
+---
+
+## Part 2: Break It {.smaller}
+
+Make **one** change at a time. **Predict** what will happen, then compile and run. Undo the change before the next one.
+
+| # | Change |
+|---|---|
+| 1 | In `display`, loop with `i <= length` |
+| 2 | Release with `delete scores;` instead of `delete[] scores;` |
+| 3 | Remove the `delete[] scores;` line |
+| 4 | Add `scores++;` just before `delete[] scores;` |
+| 5 | Remove the step 2 check, then enter `0` |
+
+- For each change: Does it compile? Does it run? Is the output right? Is the memory handled correctly?
+
+::: notes
+Give students about 10 minutes. Ask for written predictions before anyone compiles. Results on the next slide were tested with g++ -Wall -Wextra on Linux. Undefined behavior can look different on another machine, so treat answers 1 and 5 as what happened on ours.
+:::
+
+<!-- Slide 49 -->
+
+---
+
+## Break It: Answers to Slide 49 {.smaller}
+
+| # | What happened | Why |
+|---|---|---|
+| 1 | Compiles; on our machine it printed one extra number (0) after the real scores | `scores[length]` is one element past the allocation (undefined behavior) |
+| 2 | Compiles; newer g++ versions warn (`-Wmismatched-new-delete`), but g++ 11 did not in our test; runs with no visible symptom | `new[]` must be matched with `delete[]`; the mismatch is undefined behavior |
+| 3 | Compiles and runs normally | The array is never released: a **memory leak**. Nothing in the output reveals it |
+| 4 | Compiler warning; prints the results, then crashes (`free(): invalid pointer`) | `delete[]` needs the exact address `new[]` returned; the owning pointer was moved |
+| 5 | Prints `Average: nan` (or `-nan`, depending on the platform) and a garbage `Highest` | With no elements, `average` divides by zero and `highest` reads `scores[0]`, which does not exist |
+
+- Change 4 crashes and change 2 may draw a warning; changes 1, 3, and 5 are silent. That is why every allocation needs a clear owner, a matching release, and a checked length
+
+::: notes
+Debrief in this order: 3, 2, 4, 1, 5. Change 3 sets up next lecture: leaks are invisible in normal output, and tools such as AddressSanitizer or `leaks` on macOS are how programmers find them. Change 4 connects to "Preserve the Base Address" and "Traverse Without Losing Ownership." Change 5 connects to "Zero Elements: Allocate Nothing."
+:::
+
+<!-- Slide 50 -->

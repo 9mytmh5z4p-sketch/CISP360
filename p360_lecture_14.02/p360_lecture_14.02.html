@@ -210,11 +210,17 @@ Dr.&nbsp;Caleb Fowler
 <h1>Last Time</h1>
 <ul>
 <li class="fragment"><strong>Arrays and Pointers</strong></li>
-<li class="fragment"><strong>Null Pointers</strong></li>
-<li class="fragment"><strong>Passing Pointers</strong></li>
+<li class="fragment"><strong>Pointers and Functions</strong></li>
 </ul>
 <aside class="notes">
 <p>Recall that an array name becomes a pointer to its first element, that <code>nullptr</code> represents a deliberate no-object state, and that pointer parameters let a function reach caller-owned data. This lecture adds dynamic allocation: objects whose lifetime the program controls.</p>
+<p>Recall questions (ask before revealing the titles; answers in parentheses):</p>
+<ol type="1">
+<li><code>int values[5]</code> is passed to <code>void show(const int* values, int size)</code>. Why must <code>size</code> be passed? (The array decays to a pointer to its first element; the pointer carries no element count.)</li>
+<li><code>void reset(int* ptr) { ptr = nullptr; }</code> is called as <code>reset(original);</code>. What does <code>original</code> hold afterward? (Its old address. The function changed only its local copy of the pointer.)</li>
+<li><code>findValue</code> returns <code>nullptr</code>. What does that mean, and what must the caller do? (No element matched; check for <code>nullptr</code> before dereferencing.)</li>
+</ol>
+<p>Question 2 comes back today when a function has to replace the caller’s array.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -252,7 +258,7 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 3 -->
 <!-- Topic 1: new and delete -->
-<!-- Slides 4–19 -->
+<!-- Slides 4–18 -->
 </section>
 
 <section>
@@ -267,7 +273,7 @@ Dr.&nbsp;Caleb Fowler
 <li>What if the data must remain alive beyond the block that creates it?</li>
 </ul>
 <aside class="notes">
-<p>Slides 4–19 [Graphic suggestion: a program requesting a new labeled block from a pool of available memory.]</p>
+<p>Slides 4–18 [Graphic suggestion: a program requesting a new labeled block from a pool of available memory.]</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -281,13 +287,27 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 5 -->
 </section>
-<section id="why-this-matters" class="slide level2">
-<h2>Why This Matters</h2>
-<ul>
-<li>Runtime decisions can determine whether and when an object is needed.</li>
-<li>Some data must remain alive after the creating function returns.</li>
-<li>Automatic storage alone cannot express every required lifetime.</li>
-</ul>
+<section id="two-places-for-data-stack-and-heap" class="slide level2">
+<h2>Two Places for Data: Stack and Heap</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/stack_heap_intro.svg" class="quarto-figure quarto-figure-center" style="height: 320px; width: auto;"></p>
+</figure>
+</div>
+<aside class="notes">
+<p>Read the two captions aloud: the stack holds named local variables, created and destroyed with their block (automatic storage); the heap holds objects made by <code>new</code>, reached through a pointer, alive until <code>delete</code> (dynamic storage).</p>
+<p>These are the two words the rest of today depends on, and the activity after this topic asks students to sort variables into them. Point out that <code>score</code> itself is on the stack; only the <code>int</code> it points to is on the heap. Stack and heap are the common names; the C++ standard calls them automatic and dynamic storage.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 6 -->
 </section>
 <section id="automatic-storage-has-a-boundary" class="slide level2">
@@ -344,7 +364,7 @@ Dr.&nbsp;Caleb Fowler
 <li><code>score</code> stores the returned address.</li>
 </ul>
 <aside class="notes">
-<p>[Graphic suggestion: stack variable score containing an arrow to one int-sized heap block.]</p>
+<p>Point back to the stack-and-heap picture: <code>score</code> is the stack box holding an address, and the new <code>int</code> is the unnamed heap box.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -400,13 +420,30 @@ Dr.&nbsp;Caleb Fowler
 </section>
 <section id="what-does-delete-do" class="slide level2">
 <h2>What Does delete Do?</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb7-1"><a href=""></a><span class="dt">double</span><span class="op">*</span> temperature <span class="op">=</span> <span class="kw">new</span> <span class="dt">double</span><span class="op">{</span><span class="fl">98.6</span><span class="op">};</span></span>
+<span id="cb7-2"><a href=""></a><span class="kw">delete</span> temperature<span class="op">;</span></span>
+<span id="cb7-3"><a href=""></a><span class="co">// Predict: what does temperature hold now? Is *temperature safe?</span></span>
+<span id="cb7-4"><a href=""></a>temperature <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="fragment">
 <ul>
-<li><code>delete</code> ends the dynamically allocated object’s lifetime.</li>
-<li>The storage becomes available for reuse.</li>
-<li>The pointer variable still exists and still contains the old address.</li>
+<li><code>delete</code> ends the object’s lifetime; its storage becomes available for reuse.</li>
+<li>The pointer variable still exists and still holds the old address, so <code>*temperature</code> is not safe.</li>
+<li>Setting it to <code>nullptr</code> makes the empty state visible and testable.</li>
 </ul>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb7-1"><a href=""></a><span class="kw">delete</span> temperature<span class="op">;</span></span>
-<span id="cb7-2"><a href=""></a>temperature <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<aside class="notes">
+<p>Take predictions before revealing. Most students expect <code>delete</code> to erase or null the pointer; it does neither. The next slide’s table summarizes the three states.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 13 -->
 </section>
 <section id="following-the-addresses" class="slide level2">
@@ -496,36 +533,6 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 16 -->
 </section>
-<section id="the-scalar-lifetime-pattern" class="slide level2">
-<h2>The Scalar Lifetime Pattern</h2>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Step</th>
-<th>C++ operation</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Allocate and initialize</td>
-<td><code>int* value = new int{5};</code></td>
-</tr>
-<tr class="even">
-<td>Access the object</td>
-<td><code>cout &lt;&lt; *value;</code></td>
-</tr>
-<tr class="odd">
-<td>Release the object</td>
-<td><code>delete value;</code></td>
-</tr>
-<tr class="even">
-<td>Mark the pointer empty</td>
-<td><code>value = nullptr;</code></td>
-</tr>
-</tbody>
-</table>
-<!-- Slide 17 -->
-</section>
 <section id="the-ownership-contract" class="slide level2">
 <h2>The Ownership Contract</h2>
 <p>For every dynamic allocation, identify:</p>
@@ -534,7 +541,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Any pointers that merely borrow access</li>
 <li>The exact point where the owner releases it</li>
 </ul>
-<!-- Slide 18 -->
+<!-- Slide 17 -->
 </section>
 <section id="summary" class="slide level2">
 <h2>Summary</h2>
@@ -543,23 +550,159 @@ Dr.&nbsp;Caleb Fowler
 <li><code>delete</code> releases one scalar allocation.</li>
 <li>Runtime flexibility comes with an ownership and cleanup obligation.</li>
 </ul>
-<!-- Slide 19 -->
-<!-- Topic 2: Pseudodynamic Memory -->
-<!-- Slides 20–38 -->
+<!-- Slide 18 -->
+<!-- Topic 1x: What's the Output? Stack or Heap? (activity after new and delete) -->
+<!-- Slides 19–22 -->
 </section></section>
 <section>
-<section id="pseudodynamic-memory" class="title-slide slide level1 center">
-<h1>Pseudodynamic Memory</h1>
+<section id="whats-the-output-stack-or-heap" class="title-slide slide level1 center">
+<h1>What’s the Output? Stack or Heap?</h1>
+<aside class="notes">
+<p>Slides 19–22</p>
+<p>About 10 minutes, right after <code>new</code> and <code>delete</code>. Students work alone and write an answer for every name before talking to a neighbor. Then reveal the answers and the picture. The program is in <code>cpp/stack_or_heap.cpp</code>; it compiles cleanly and has no leaks.</p>
+<p>Heads-up: <code>new int[count]{...}</code> (a heap array) is formally introduced in Pseudodynamic Memory - Heap. Tell students it reserves <code>count</code> ints on the heap in one block; the details come later today.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 19 -->
+</section>
+<section id="where-does-each-one-live" class="slide level2 smaller">
+<h2>Where Does Each One Live?</h2>
+<div class="columns">
+<div class="column" style="width:58%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb9-1"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
+<span id="cb9-2"><a href=""></a><span class="op">{</span></span>
+<span id="cb9-3"><a href=""></a>    <span class="dt">int</span> count <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb9-4"><a href=""></a>    <span class="dt">double</span> prices<span class="op">[</span><span class="dv">4</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="fl">1.50</span><span class="op">,</span> <span class="fl">2.00</span><span class="op">,</span> <span class="fl">3.25</span><span class="op">,</span> <span class="fl">4.00</span><span class="op">};</span></span>
+<span id="cb9-5"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> bonus <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">10</span><span class="op">};</span></span>
+<span id="cb9-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> scores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>count<span class="op">]{</span><span class="dv">90</span><span class="op">,</span> <span class="dv">85</span><span class="op">,</span> <span class="dv">77</span><span class="op">};</span></span>
+<span id="cb9-7"><a href=""></a>    <span class="dt">double</span><span class="op">*</span> temperature <span class="op">=</span> <span class="kw">new</span> <span class="dt">double</span><span class="op">{</span><span class="fl">98.6</span><span class="op">};</span></span>
+<span id="cb9-8"><a href=""></a>    <span class="dt">char</span> grades<span class="op">[</span><span class="dv">3</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="ch">'A'</span><span class="op">,</span> <span class="ch">'B'</span><span class="op">,</span> <span class="ch">'C'</span><span class="op">};</span></span>
+<span id="cb9-9"><a href=""></a></span>
+<span id="cb9-10"><a href=""></a>    <span class="kw">delete</span> temperature<span class="op">;</span></span>
+<span id="cb9-11"><a href=""></a>    temperature <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb9-12"><a href=""></a></span>
+<span id="cb9-13"><a href=""></a>    <span class="co">// &lt;-- At this line: stack or heap?</span></span>
+<span id="cb9-14"><a href=""></a></span>
+<span id="cb9-15"><a href=""></a>    <span class="kw">delete</span> bonus<span class="op">;</span></span>
+<span id="cb9-16"><a href=""></a>    bonus <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb9-17"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> scores<span class="op">;</span></span>
+<span id="cb9-18"><a href=""></a>    scores <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb9-19"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb9-20"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div><div class="column" style="width:42%;">
+<p>At the marked line, near the end of the program, does each one live on the <strong>stack</strong> or the <strong>heap</strong>?</p>
+<ol type="1">
+<li><code>count</code></li>
+<li><code>prices</code></li>
+<li><code>grades</code></li>
+<li><code>bonus</code></li>
+<li>the <code>int</code> that <code>bonus</code> points to</li>
+<li><code>scores</code></li>
+<li>the array that <code>scores</code> points to</li>
+<li><code>temperature</code></li>
+<li>the <code>double</code> that <code>temperature</code> pointed to</li>
+</ol>
+</div></div>
+<aside class="notes">
+<p>Expect two traps. First, students put <code>bonus</code> and <code>scores</code> on the heap; the pointer variables are local, so they are on the stack, and only what they point to is on the heap. Second, item 9 was deleted, so it is on neither. Let students argue about item 9 before revealing.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 20 -->
 </section>
-<section id="fixed-storage-variable-use" class="slide level2 smaller">
-<h2>Fixed Storage, Variable Use?</h2>
-<ul>
-<li>Can a fixed array use a length chosen when the program starts?</li>
-<li>What remains fixed, and what is allowed to change?</li>
-</ul>
+<section id="stack-or-heap-answers" class="slide level2 smaller">
+<h2>Stack or Heap? Answers</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+<col style="width: 25%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Name</th>
+<th>Where</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><code>count</code></td>
+<td>Stack</td>
+<td>Local scalar variable</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><code>prices</code></td>
+<td>Stack</td>
+<td>Local array</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><code>grades</code></td>
+<td>Stack</td>
+<td>Local array</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>bonus</code></td>
+<td>Stack</td>
+<td>The pointer is a local variable</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><code>*bonus</code> (10)</td>
+<td>Heap</td>
+<td>Made by <code>new</code>; not deleted yet</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td><code>scores</code></td>
+<td>Stack</td>
+<td>The pointer is a local variable</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td><code>scores[0]</code>–<code>scores[2]</code></td>
+<td>Heap</td>
+<td>Made by <code>new[]</code>; not deleted yet</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td><code>temperature</code></td>
+<td>Stack</td>
+<td>The pointer still exists; it now holds <code>nullptr</code></td>
+</tr>
+<tr class="odd">
+<td>9</td>
+<td>the <code>double</code> 98.6</td>
+<td><strong>Neither</strong></td>
+<td><code>delete</code> released it; it no longer exists</td>
+</tr>
+</tbody>
+</table>
 <aside class="notes">
-<p>Slides 20–38 Pseudodynamic memory is course terminology, not a standard C++ term.</p>
+<p>Ask who got item 9. <code>delete temperature</code> releases the heap object, not the pointer variable; the pointer stays on the stack until <code>main</code> ends, which is why we set it to <code>nullptr</code>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -573,24 +716,15 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 21 -->
 </section>
-<section id="two-flavors" class="slide level2">
-<h2>Two Flavors</h2>
-<ul>
-<li><strong>Stack flavor:</strong> a fixed-capacity array is declared as a local variable.</li>
-<li>Heap flavor: an array is allocated on the heap after the program knows the requested length.</li>
-</ul>
-<p>Both patterns separate physical storage from the logical length the program is currently using.</p>
-<!-- Slide 22 -->
-</section>
-<section id="capacity-versus-logical-length" class="slide level2">
-<h2>Capacity Versus Logical Length</h2>
-<ul>
-<li><strong>Capacity</strong> is the number of elements physically reserved.</li>
-<li><strong>Logical length</strong> is the number of elements currently treated as valid.</li>
-<li>The logical length may change, but it must stay between <code>0</code> and <code>CAPACITY</code>.</li>
-</ul>
+<section id="picture-the-memory" class="slide level2">
+<h2>Picture the Memory</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/stack_or_heap.svg" class="quarto-figure quarto-figure-center" style="height: 380px; width: auto;"></p>
+</figure>
+</div>
 <aside class="notes">
-<p>[Graphic suggestion: ten array cells with six marked active and four marked unused.]</p>
+<p>Every name in the program is a stack variable. Heap objects have no names of their own; the program reaches them only through the addresses stored in <code>bonus</code> and <code>scores</code>. If those pointers were lost before <code>delete</code>, the heap objects would be unreachable: a memory leak, which is next lecture’s topic.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -602,205 +736,127 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
+<!-- Slide 22 -->
+<!-- Topic 2: Pseudodynamic Memory -->
+<!-- Slides 23–28 -->
+</section></section>
+<section>
+<section id="pseudodynamic-memory" class="title-slide slide level1 center">
+<h1>Pseudodynamic Memory</h1>
 <!-- Slide 23 -->
 </section>
-<section id="three-meanings-of-size" class="slide level2">
-<h2>Three Meanings of Size</h2>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Term</th>
-<th>Meaning</th>
-<th style="text-align: right;">Example</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Capacity</td>
-<td>Physical slots in the array</td>
-<td style="text-align: right;">100</td>
-</tr>
-<tr class="even">
-<td>Requested length</td>
-<td>Amount the user asks to use</td>
-<td style="text-align: right;">8</td>
-</tr>
-<tr class="odd">
-<td>Logical length</td>
-<td>Valid elements after validation</td>
-<td style="text-align: right;">8</td>
-</tr>
-</tbody>
-</table>
-<p>The requested length becomes the logical length only when it fits the capacity.</p>
+<section id="recall-capacity-and-logical-size" class="slide level2 smaller">
+<h2>Recall: Capacity and Logical Size</h2>
+<ul>
+<li class="fragment">In 12.01, why did every loop stop at <code>size</code> instead of <code>CAPACITY</code>?</li>
+<li class="fragment"><strong>Capacity:</strong> slots physically reserved, fixed when the code is written (<code>CAPACITY</code>).</li>
+<li class="fragment"><strong>Logical length:</strong> 12.01’s <em>logical size</em>, renamed: how many elements are currently valid. Rule: <code>0 &lt;= length &lt;= CAPACITY</code>.</li>
+<li class="fragment"><strong>Requested length:</strong> what the user asks for. With <code>CAPACITY</code> 10, a request for 12 is rejected and asked again; a request for 8 becomes a logical length of 8.</li>
+<li class="fragment">A fixed-capacity local array with a runtime logical length is the <strong>stack flavor</strong> of <em>pseudodynamic</em> memory, this course’s name for the pattern, not a standard C++ term.</li>
+</ul>
+<aside class="notes">
+<p>Slides 23–28</p>
+<p>Ask the first question before revealing anything (answer: the cells past <code>size</code> hold no valid data). This topic is review of 12.01’s parallel-array pattern under the names used for the rest of today: <code>length</code> here means 12.01’s <code>size</code>. The heap flavor comes in the next topic.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 24 -->
 </section>
-<section id="the-stack-pattern" class="slide level2">
-<h2>The Stack Pattern</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb9-1"><a href=""></a><span class="at">const</span> <span class="dt">int</span> CAPACITY <span class="op">=</span> <span class="dv">100</span><span class="op">;</span></span>
-<span id="cb9-2"><a href=""></a><span class="dt">double</span> sales<span class="op">[</span>CAPACITY<span class="op">]</span> <span class="op">=</span> <span class="op">{};</span></span>
-<span id="cb9-3"><a href=""></a><span class="dt">int</span> length<span class="op">;</span></span>
-<span id="cb9-4"><a href=""></a></span>
-<span id="cb9-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="st">"Number of sales values: "</span><span class="op">;</span></span>
-<span id="cb9-6"><a href=""></a>cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The allocation is fixed at compile time. The program chooses how much of it to use at runtime.</p>
+<section id="the-stack-flavor" class="slide level2 smaller">
+<h2>The Stack Flavor</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb10-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb10-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
+<span id="cb10-3"><a href=""></a></span>
+<span id="cb10-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
+<span id="cb10-5"><a href=""></a><span class="op">{</span></span>
+<span id="cb10-6"><a href=""></a>    <span class="at">const</span> <span class="dt">int</span> CAPACITY <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
+<span id="cb10-7"><a href=""></a>    <span class="dt">int</span> scores<span class="op">[</span>CAPACITY<span class="op">]</span> <span class="op">=</span> <span class="op">{};</span></span>
+<span id="cb10-8"><a href=""></a>    <span class="dt">int</span> length<span class="op">;</span></span>
+<span id="cb10-9"><a href=""></a></span>
+<span id="cb10-10"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"How many scores? "</span><span class="op">;</span></span>
+<span id="cb10-11"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
+<span id="cb10-12"><a href=""></a>    <span class="cf">while</span> <span class="op">(</span>length <span class="op">&lt;</span> <span class="dv">0</span> <span class="op">||</span> length <span class="op">&gt;</span> CAPACITY<span class="op">)</span></span>
+<span id="cb10-13"><a href=""></a>    <span class="op">{</span></span>
+<span id="cb10-14"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"Enter 0 through "</span> <span class="op">&lt;&lt;</span> CAPACITY <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
+<span id="cb10-15"><a href=""></a>        cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
+<span id="cb10-16"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb10-17"><a href=""></a></span>
+<span id="cb10-18"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb10-19"><a href=""></a>    <span class="op">{</span></span>
+<span id="cb10-20"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"Score "</span> <span class="op">&lt;&lt;</span> i <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
+<span id="cb10-21"><a href=""></a>        cin <span class="op">&gt;&gt;</span> scores<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb10-22"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb10-23"><a href=""></a></span>
+<span id="cb10-24"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb10-25"><a href=""></a>        cout <span class="op">&lt;&lt;</span> scores<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">' '</span><span class="op">;</span></span>
+<span id="cb10-26"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb10-27"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb10-28"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Predict:</strong> the user enters <code>12</code>, then <code>4</code>. What happens, and how many scores print?</p>
+<aside class="notes">
+<p>Answer: 12 fails validation (over capacity), so the program asks again; 4 is accepted, the program reads 4 scores and prints 4 values. The capacity is fixed when the code is written, but the array itself is created when <code>main</code> runs; both loops follow the logical length, never the capacity.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 25 -->
 </section>
-<section id="steps-for-the-stack-pattern" class="slide level2">
-<h2>Steps for the Stack Pattern</h2>
-<ol type="1">
-<li>Validate the requested length.</li>
-<li>Initialize only active elements.</li>
-</ol>
-<p>The next two slides show the two required steps before the array is safe to process.</p>
-<!-- Slide 26 -->
-</section>
-<section id="validate-the-requested-length" class="slide level2">
-<h2>Validate the Requested Length</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb10-1"><a href=""></a><span class="cf">while</span> <span class="op">(</span>length <span class="op">&lt;</span> <span class="dv">0</span> <span class="op">||</span> length <span class="op">&gt;</span> CAPACITY<span class="op">)</span></span>
-<span id="cb10-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb10-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"Enter a length from 0 to "</span> <span class="op">&lt;&lt;</span> CAPACITY <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
-<span id="cb10-4"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
-<span id="cb10-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><strong>Boundary:</strong> valid indexes will be <code>0</code> through <code>length - 1</code>.</p>
-<!-- Slide 27 -->
-</section>
-<section id="initialize-only-active-elements" class="slide level2">
-<h2>Initialize Only Active Elements</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb11-1"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> index <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> index <span class="op">&lt;</span> length<span class="op">;</span> index<span class="op">++)</span></span>
-<span id="cb11-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb11-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"Sale "</span> <span class="op">&lt;&lt;</span> index <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
-<span id="cb11-4"><a href=""></a>    cin <span class="op">&gt;&gt;</span> sales<span class="op">[</span>index<span class="op">];</span></span>
-<span id="cb11-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The loop follows logical length, not physical capacity.</p>
-<!-- Slide 28 -->
-</section>
-<section id="display-only-active-elements" class="slide level2">
-<h2>Display Only Active Elements</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb12-1"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> index <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> index <span class="op">&lt;</span> length<span class="op">;</span> index<span class="op">++)</span></span>
+<section id="add-and-remove-at-the-logical-end" class="slide level2 smaller">
+<h2>Add and Remove at the Logical End</h2>
+<div class="columns">
+<div class="column" style="width:55%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb11-1"><a href=""></a><span class="dt">bool</span> append<span class="op">(</span><span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">,</span></span>
+<span id="cb11-2"><a href=""></a>            <span class="dt">int</span> capacity<span class="op">,</span> <span class="dt">int</span> value<span class="op">)</span></span>
+<span id="cb11-3"><a href=""></a><span class="op">{</span></span>
+<span id="cb11-4"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> capacity<span class="op">)</span></span>
+<span id="cb11-5"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb11-6"><a href=""></a></span>
+<span id="cb11-7"><a href=""></a>    values<span class="op">[</span>length<span class="op">]</span> <span class="op">=</span> value<span class="op">;</span></span>
+<span id="cb11-8"><a href=""></a>    length<span class="op">++;</span></span>
+<span id="cb11-9"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb11-10"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div><div class="column" style="width:45%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb12-1"><a href=""></a><span class="dt">bool</span> removeLast<span class="op">(</span><span class="dt">int</span><span class="op">&amp;</span> length<span class="op">)</span></span>
 <span id="cb12-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb12-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> sales<span class="op">[</span>index<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb12-4"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><strong>Predict:</strong> if <code>length</code> is 4, how many values appear when capacity is 100?</p>
-<!-- Slide 29 -->
-</section>
-<section id="complete-fixed-capacity-program" class="slide level2 smaller">
-<h2>Complete Fixed-Capacity Program</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb13-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb13-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb13-3"><a href=""></a></span>
-<span id="cb13-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
-<span id="cb13-5"><a href=""></a><span class="op">{</span></span>
-<span id="cb13-6"><a href=""></a>    <span class="at">const</span> <span class="dt">int</span> CAPACITY <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
-<span id="cb13-7"><a href=""></a>    <span class="dt">int</span> scores<span class="op">[</span>CAPACITY<span class="op">]</span> <span class="op">=</span> <span class="op">{};</span></span>
-<span id="cb13-8"><a href=""></a>    <span class="dt">int</span> length<span class="op">;</span></span>
-<span id="cb13-9"><a href=""></a></span>
-<span id="cb13-10"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"How many scores? "</span><span class="op">;</span></span>
-<span id="cb13-11"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
-<span id="cb13-12"><a href=""></a>    <span class="cf">while</span> <span class="op">(</span>length <span class="op">&lt;</span> <span class="dv">0</span> <span class="op">||</span> length <span class="op">&gt;</span> CAPACITY<span class="op">)</span></span>
-<span id="cb13-13"><a href=""></a>    <span class="op">{</span></span>
-<span id="cb13-14"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"Enter 0 through "</span> <span class="op">&lt;&lt;</span> CAPACITY <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
-<span id="cb13-15"><a href=""></a>        cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
-<span id="cb13-16"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb13-17"><a href=""></a></span>
-<span id="cb13-18"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb13-19"><a href=""></a>    <span class="op">{</span></span>
-<span id="cb13-20"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"Score "</span> <span class="op">&lt;&lt;</span> i <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
-<span id="cb13-21"><a href=""></a>        cin <span class="op">&gt;&gt;</span> scores<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb13-22"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb13-23"><a href=""></a></span>
-<span id="cb13-24"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb13-25"><a href=""></a>        cout <span class="op">&lt;&lt;</span> scores<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">' '</span><span class="op">;</span></span>
-<span id="cb13-26"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb13-27"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb13-28"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 30 -->
-</section>
-<section id="make-the-contract-visible" class="slide level2">
-<h2>Make the Contract Visible</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb14-1"><a href=""></a><span class="dt">void</span> display<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">);</span></span>
-<span id="cb14-2"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb12-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb12-4"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb12-5"><a href=""></a></span>
+<span id="cb12-6"><a href=""></a>    length<span class="op">--;</span></span>
+<span id="cb12-7"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb12-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div></div>
 <ul>
-<li>The array parameter provides access to the storage.</li>
-<li><code>length</code> identifies the valid range.</li>
-<li>Capacity is needed only by operations that may add elements.</li>
+<li><strong>Invariant:</strong> <code>0 &lt;= length &amp;&amp; length &lt;= capacity</code>.</li>
+<li>Neither function creates or destroys cells; they change only how many cells count. A removed value’s bits may remain, but that cell is no longer valid.</li>
 </ul>
-<!-- Slide 31 -->
-</section>
-<section id="compute-with-active-elements" class="slide level2 smaller">
-<h2>Compute with Active Elements</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb15-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb15-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb15-3"><a href=""></a></span>
-<span id="cb15-4"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">);</span></span>
-<span id="cb15-5"><a href=""></a></span>
-<span id="cb15-6"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
-<span id="cb15-7"><a href=""></a><span class="op">{</span></span>
-<span id="cb15-8"><a href=""></a>    <span class="at">const</span> <span class="dt">int</span> CAPACITY <span class="op">=</span> <span class="dv">8</span><span class="op">;</span></span>
-<span id="cb15-9"><a href=""></a>    <span class="dt">int</span> values<span class="op">[</span>CAPACITY<span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">12</span><span class="op">,</span> <span class="dv">18</span><span class="op">,</span> <span class="dv">24</span><span class="op">,</span> <span class="dv">30</span><span class="op">};</span></span>
-<span id="cb15-10"><a href=""></a>    <span class="dt">int</span> length <span class="op">=</span> <span class="dv">4</span><span class="op">;</span></span>
-<span id="cb15-11"><a href=""></a></span>
-<span id="cb15-12"><a href=""></a>    cout <span class="op">&lt;&lt;</span> average<span class="op">(</span>values<span class="op">,</span> length<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb15-13"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb15-14"><a href=""></a><span class="op">}</span></span>
-<span id="cb15-15"><a href=""></a></span>
-<span id="cb15-16"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">)</span></span>
-<span id="cb15-17"><a href=""></a><span class="op">{</span></span>
-<span id="cb15-18"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb15-19"><a href=""></a>        <span class="cf">return</span> <span class="fl">0.0</span><span class="op">;</span></span>
-<span id="cb15-20"><a href=""></a></span>
-<span id="cb15-21"><a href=""></a>    <span class="dt">int</span> total <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb15-22"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb15-23"><a href=""></a>        total <span class="op">+=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb15-24"><a href=""></a>    <span class="cf">return</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span>total<span class="op">)</span> <span class="op">/</span> length<span class="op">;</span></span>
-<span id="cb15-25"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 32 -->
-</section>
-<section id="change-use-not-allocation" class="slide level2">
-<h2>Change Use, Not Allocation</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb16-1"><a href=""></a>length <span class="op">=</span> <span class="dv">3</span><span class="op">;</span>  <span class="co">// Three elements are logically active</span></span>
-<span id="cb16-2"><a href=""></a>length <span class="op">=</span> <span class="dv">6</span><span class="op">;</span>  <span class="co">// Six elements are logically active</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Changing <code>length</code> does not create or destroy array cells. Newly activated cells must receive valid values before use.</p>
-<!-- Slide 33 -->
-</section>
-<section id="add-at-the-logical-end" class="slide level2">
-<h2>Add at the Logical End</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb17-1"><a href=""></a><span class="dt">bool</span> append<span class="op">(</span><span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">,</span> <span class="dt">int</span> capacity<span class="op">,</span> <span class="dt">int</span> value<span class="op">)</span></span>
-<span id="cb17-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb17-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> capacity<span class="op">)</span></span>
-<span id="cb17-4"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb17-5"><a href=""></a></span>
-<span id="cb17-6"><a href=""></a>    values<span class="op">[</span>length<span class="op">]</span> <span class="op">=</span> value<span class="op">;</span></span>
-<span id="cb17-7"><a href=""></a>    length<span class="op">++;</span></span>
-<span id="cb17-8"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb17-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><strong>Invariant:</strong> <code>0 &lt;= length &amp;&amp; length &lt;= capacity</code>.</p>
-<!-- Slide 34 -->
-</section>
-<section id="remove-the-last-element" class="slide level2">
-<h2>Remove the Last Element</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb18-1"><a href=""></a><span class="dt">bool</span> removeLast<span class="op">(</span><span class="dt">int</span><span class="op">&amp;</span> length<span class="op">)</span></span>
-<span id="cb18-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb18-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb18-4"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb18-5"><a href=""></a></span>
-<span id="cb18-6"><a href=""></a>    length<span class="op">--;</span></span>
-<span id="cb18-7"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb18-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The stored bits may remain, but that cell is no longer logically valid.</p>
-<!-- Slide 35 -->
+<!-- Slide 26 -->
 </section>
 <section id="trace-the-boundary" class="slide level2">
 <h2>Trace the Boundary</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb19-1"><a href=""></a><span class="at">const</span> <span class="dt">int</span> CAPACITY <span class="op">=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb19-2"><a href=""></a><span class="dt">int</span> values<span class="op">[</span>CAPACITY<span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">4</span><span class="op">,</span> <span class="dv">7</span><span class="op">,</span> <span class="dv">9</span><span class="op">};</span></span>
-<span id="cb19-3"><a href=""></a><span class="dt">int</span> length <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
-<span id="cb19-4"><a href=""></a></span>
-<span id="cb19-5"><a href=""></a>append<span class="op">(</span>values<span class="op">,</span> length<span class="op">,</span> CAPACITY<span class="op">,</span> <span class="dv">12</span><span class="op">);</span></span>
-<span id="cb19-6"><a href=""></a>removeLast<span class="op">(</span>length<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb13-1"><a href=""></a><span class="at">const</span> <span class="dt">int</span> CAPACITY <span class="op">=</span> <span class="dv">5</span><span class="op">;</span></span>
+<span id="cb13-2"><a href=""></a><span class="dt">int</span> values<span class="op">[</span>CAPACITY<span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">4</span><span class="op">,</span> <span class="dv">7</span><span class="op">,</span> <span class="dv">9</span><span class="op">};</span></span>
+<span id="cb13-3"><a href=""></a><span class="dt">int</span> length <span class="op">=</span> <span class="dv">3</span><span class="op">;</span></span>
+<span id="cb13-4"><a href=""></a></span>
+<span id="cb13-5"><a href=""></a>append<span class="op">(</span>values<span class="op">,</span> length<span class="op">,</span> CAPACITY<span class="op">,</span> <span class="dv">12</span><span class="op">);</span></span>
+<span id="cb13-6"><a href=""></a>removeLast<span class="op">(</span>length<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>Predict:</strong> after both calls, what is <code>length</code>, and which indexes are valid?</p>
 <aside class="notes">
-<p>[Graphic suggestion: before/after array cells with a bold boundary at length.]</p>
+<p>Answer: <code>append</code> stores 12 at index 3 and makes <code>length</code> 4; <code>removeLast</code> makes it 3 again. Valid indexes are 0 through 2 (4, 7, 9). The 12 is still physically stored at index 3, but it is no longer part of the logical array.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -812,40 +868,33 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 36 -->
+<!-- Slide 27 -->
 </section>
-<section id="the-capacity-wall" class="slide level2">
-<h2>The Capacity Wall</h2>
+<section id="summary-the-capacity-wall" class="slide level2">
+<h2>Summary: The Capacity Wall</h2>
 <ul>
-<li>Appending works only while unused physical slots remain.</li>
-<li>A request beyond capacity cannot be satisfied by changing logical length.</li>
-<li>Runtime allocation removes the predetermined capacity, but adds ownership duties.</li>
+<li>Pseudodynamic memory uses fixed capacity with a runtime logical length; every operation keeps <code>0 &lt;= length &lt;= capacity</code>.</li>
+<li>Appending works only while unused slots remain. A request beyond capacity cannot be met by changing the logical length.</li>
+<li>Next: allocate the array at runtime on the heap, which removes the fixed capacity but adds ownership duties.</li>
 </ul>
-<!-- Slide 37 -->
-</section>
-<section id="summary-1" class="slide level2">
-<h2>Summary</h2>
-<ul>
-<li>Pseudodynamic memory uses fixed capacity with a runtime logical length.</li>
-<li>Every operation preserves <code>0 &lt;= length &lt;= capacity</code> and accesses only valid indexes.</li>
-</ul>
-<!-- Slide 38 -->
+<!-- Slide 28 -->
 <!-- Topic 3: Pseudodynamic Memory - Heap -->
-<!-- Slides 39–62 -->
+<!-- Slides 29–46 -->
 </section></section>
 <section>
 <section id="pseudodynamic-memory---heap" class="title-slide slide level1 center">
 <h1>Pseudodynamic Memory - Heap</h1>
-<!-- Slide 39 -->
+<!-- Slide 29 -->
 </section>
 <section id="when-fixed-capacity-is-not-enough" class="slide level2 smaller">
 <h2>When Fixed Capacity Is Not Enough</h2>
 <ul>
 <li>What if the program should ask for the array length when it runs?</li>
 <li>Heap allocation removes the compile-time capacity wall, but the allocation still has a fixed length once created.</li>
+<li><strong>Heap flavor:</strong> allocate exactly the requested length at runtime, a runtime-sized fixed array. Its capacity and logical length start out equal.</li>
 </ul>
 <aside class="notes">
-<p>Slides 39–62</p>
+<p>Slides 29–46</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -857,21 +906,12 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 40 -->
-</section>
-<section id="two-flavors-1" class="slide level2">
-<h2>Two Flavors</h2>
-<ul>
-<li>Stack flavor: a fixed-capacity array is declared as a local variable.</li>
-<li><strong>Heap flavor:</strong> an array is allocated on the heap after the program knows the requested length.</li>
-</ul>
-<p>The heap flavor is more flexible at program start, but it introduces ownership and cleanup responsibilities.</p>
-<!-- Slide 41 -->
+<!-- Slide 30 -->
 </section>
 <section id="from-one-value-to-many" class="slide level2">
 <h2>From One Value to Many</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb20-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> oneScore <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">;</span></span>
-<span id="cb20-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> manyScores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>count<span class="op">];</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb14-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> oneScore <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">;</span></span>
+<span id="cb14-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> manyScores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>count<span class="op">];</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The second allocation reserves <code>count</code> contiguous <code>int</code> elements on the heap.</p>
 <aside class="notes">
 <p>[Graphic suggestion: two stack pointer variables, one pointing to a scalar heap cell and one to an array block.]</p>
@@ -886,7 +926,7 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 42 -->
+<!-- Slide 31 -->
 </section>
 <section id="scalar-versus-array-allocation" class="slide level2">
 <h2>Scalar Versus Array Allocation</h2>
@@ -912,27 +952,30 @@ Dr.&nbsp;Caleb Fowler
 </tbody>
 </table>
 <p>The bracket form is part of the allocation contract.</p>
-<!-- Slide 43 -->
+<!-- Slide 32 -->
 </section>
 <section id="why-the-brackets-matter" class="slide level2">
 <h2>Why the Brackets Matter</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb21-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> value <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">;</span></span>
-<span id="cb21-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">10</span><span class="op">];</span></span>
-<span id="cb21-3"><a href=""></a></span>
-<span id="cb21-4"><a href=""></a><span class="kw">delete</span> value<span class="op">;</span></span>
-<span id="cb21-5"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb15-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> value <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">;</span></span>
+<span id="cb15-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">10</span><span class="op">];</span></span>
+<span id="cb15-3"><a href=""></a></span>
+<span id="cb15-4"><a href=""></a><span class="kw">delete</span> value<span class="op">;</span></span>
+<span id="cb15-5"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>Mixing scalar and array release forms causes undefined behavior.</p>
-<!-- Slide 44 -->
+<!-- Slide 33 -->
 </section>
 <section id="pointer-on-the-stack-array-on-the-heap" class="slide level2">
 <h2>Pointer on the Stack, Array on the Heap</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/heap_array.svg" class="quarto-figure quarto-figure-center" style="height: 260px; width: auto;"></p>
+</figure>
+</div>
 <ul>
-<li>The pointer variable has its own storage and scope.</li>
-<li>The heap array remains allocated until its owner releases it.</li>
-<li>Losing the pointer does not release the array.</li>
+<li>The pointer has its own scope; the array lives until <code>delete[]</code>. Losing the pointer does not release the array.</li>
 </ul>
 <aside class="notes">
-<p>[Graphic suggestion: stack frame containing <code>values</code> and <code>length</code>, with an arrow to a heap block. Label the pointer and allocation lifetimes separately.]</p>
+<p>Same picture as the stack-or-heap activity, now with an array: <code>values</code> and <code>length</code> are stack variables; the four <code>int</code>s on the heap have no names and are reached only through <code>values</code>.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -944,128 +987,164 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 45 -->
+<!-- Slide 34 -->
 </section>
 <section id="validate-before-allocating" class="slide level2">
 <h2>Validate Before Allocating</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb22-1"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="st">"How many scores? "</span><span class="op">;</span></span>
-<span id="cb22-2"><a href=""></a>cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
-<span id="cb22-3"><a href=""></a></span>
-<span id="cb22-4"><a href=""></a><span class="cf">while</span> <span class="op">(</span>length <span class="op">&lt;</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb22-5"><a href=""></a><span class="op">{</span></span>
-<span id="cb22-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"Enter zero or more: "</span><span class="op">;</span></span>
-<span id="cb22-7"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
-<span id="cb22-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb16-1"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="st">"How many scores? "</span><span class="op">;</span></span>
+<span id="cb16-2"><a href=""></a>cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
+<span id="cb16-3"><a href=""></a></span>
+<span id="cb16-4"><a href=""></a><span class="cf">while</span> <span class="op">(</span>length <span class="op">&lt;</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb16-5"><a href=""></a><span class="op">{</span></span>
+<span id="cb16-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"Enter zero or more: "</span><span class="op">;</span></span>
+<span id="cb16-7"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
+<span id="cb16-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>No allocation should occur until the requested length satisfies the program contract.</p>
-<!-- Slide 46 -->
+<!-- Slide 35 -->
 </section>
-<section id="zero-elements-means-no-allocation" class="slide level2">
-<h2>Zero Elements Means No Allocation</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb23-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> scores <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb23-2"><a href=""></a></span>
-<span id="cb23-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>length <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb23-4"><a href=""></a>    scores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>nullptr</code> clearly represents “no array.” Both <code>delete[] nullptr</code> and guarded traversal are safe.</p>
-<!-- Slide 47 -->
+<section id="zero-elements-allocate-nothing" class="slide level2">
+<h2>Zero Elements: Allocate Nothing</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb17-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> scores <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb17-2"><a href=""></a></span>
+<span id="cb17-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>length <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb17-4"><a href=""></a>    scores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li><code>new int[0]</code> is legal C++, but it gives an array with no usable elements.</li>
+<li><strong>Our policy:</strong> when <code>length</code> is 0, allocate nothing and leave the pointer <code>nullptr</code>. <code>delete[] nullptr</code> is safe and does nothing.</li>
+</ul>
+<aside class="notes">
+<p>This is a design choice, not a language rule. The rest of today’s code, the coding lab, and the complete program on the following slides all follow it: validate <code>length &gt;= 0</code>, and allocate only when <code>length &gt; 0</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 36 -->
 </section>
-<section id="allocate-the-requested-length" class="slide level2">
-<h2>Allocate the Requested Length</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb24-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> scores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span>
-<span id="cb24-2"><a href=""></a></span>
-<span id="cb24-3"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> index <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> index <span class="op">&lt;</span> length<span class="op">;</span> index<span class="op">++)</span></span>
-<span id="cb24-4"><a href=""></a>    scores<span class="op">[</span>index<span class="op">]</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="initialize-the-allocation" class="slide level2">
+<h2>Initialize the Allocation</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb18-1"><a href=""></a><span class="co">// After the previous slide: scores owns length ints (length &gt; 0)</span></span>
+<span id="cb18-2"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> index <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> index <span class="op">&lt;</span> length<span class="op">;</span> index<span class="op">++)</span></span>
+<span id="cb18-3"><a href=""></a>    scores<span class="op">[</span>index<span class="op">]</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The allocated length is fixed for the lifetime of this allocation.</p>
-<!-- Slide 48 -->
+<!-- Slide 37 -->
 </section>
 <section id="read-and-display-values" class="slide level2">
 <h2>Read and Display Values</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb25-1"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb25-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb25-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"Score "</span> <span class="op">&lt;&lt;</span> i <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
-<span id="cb25-4"><a href=""></a>    cin <span class="op">&gt;&gt;</span> scores<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb25-5"><a href=""></a><span class="op">}</span></span>
-<span id="cb25-6"><a href=""></a></span>
-<span id="cb25-7"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb25-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> scores<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">' '</span><span class="op">;</span></span>
-<span id="cb25-9"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb19-1"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb19-2"><a href=""></a><span class="op">{</span></span>
+<span id="cb19-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"Score "</span> <span class="op">&lt;&lt;</span> i <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
+<span id="cb19-4"><a href=""></a>    cin <span class="op">&gt;&gt;</span> scores<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb19-5"><a href=""></a><span class="op">}</span></span>
+<span id="cb19-6"><a href=""></a></span>
+<span id="cb19-7"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb19-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> scores<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">' '</span><span class="op">;</span></span>
+<span id="cb19-9"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>Boundary:</strong> every subscript must remain below <code>length</code>.</p>
-<!-- Slide 49 -->
+<!-- Slide 38 -->
 </section>
 <section id="complete-heap-allocated-array-program" class="slide level2 smaller">
 <h2>Complete Heap-Allocated Array Program</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb26-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb26-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb26-3"><a href=""></a></span>
-<span id="cb26-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
-<span id="cb26-5"><a href=""></a><span class="op">{</span></span>
-<span id="cb26-6"><a href=""></a>    <span class="dt">int</span> length<span class="op">;</span></span>
-<span id="cb26-7"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"How many temperatures? "</span><span class="op">;</span></span>
-<span id="cb26-8"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
-<span id="cb26-9"><a href=""></a></span>
-<span id="cb26-10"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">&lt;=</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb26-11"><a href=""></a>        <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb26-12"><a href=""></a></span>
-<span id="cb26-13"><a href=""></a>    <span class="dt">double</span><span class="op">*</span> temperatures <span class="op">=</span> <span class="kw">new</span> <span class="dt">double</span><span class="op">[</span>length<span class="op">];</span></span>
-<span id="cb26-14"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb26-15"><a href=""></a>    <span class="op">{</span></span>
-<span id="cb26-16"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"Temperature "</span> <span class="op">&lt;&lt;</span> i <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
-<span id="cb26-17"><a href=""></a>        cin <span class="op">&gt;&gt;</span> temperatures<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb26-18"><a href=""></a>    <span class="op">}</span></span>
-<span id="cb26-19"><a href=""></a></span>
-<span id="cb26-20"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb26-21"><a href=""></a>        cout <span class="op">&lt;&lt;</span> temperatures<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb26-22"><a href=""></a></span>
-<span id="cb26-23"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> temperatures<span class="op">;</span></span>
-<span id="cb26-24"><a href=""></a>    temperatures <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb26-25"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb26-26"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 50 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb20-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb20-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
+<span id="cb20-3"><a href=""></a></span>
+<span id="cb20-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
+<span id="cb20-5"><a href=""></a><span class="op">{</span></span>
+<span id="cb20-6"><a href=""></a>    <span class="dt">int</span> length<span class="op">;</span></span>
+<span id="cb20-7"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"How many temperatures? "</span><span class="op">;</span></span>
+<span id="cb20-8"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
+<span id="cb20-9"><a href=""></a>    <span class="cf">while</span> <span class="op">(</span>length <span class="op">&lt;</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb20-10"><a href=""></a>    <span class="op">{</span></span>
+<span id="cb20-11"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"Enter zero or more: "</span><span class="op">;</span></span>
+<span id="cb20-12"><a href=""></a>        cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
+<span id="cb20-13"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb20-14"><a href=""></a></span>
+<span id="cb20-15"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb20-16"><a href=""></a>    <span class="op">{</span></span>
+<span id="cb20-17"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"No temperatures entered.</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb20-18"><a href=""></a>        <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb20-19"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb20-20"><a href=""></a></span>
+<span id="cb20-21"><a href=""></a>    <span class="dt">double</span><span class="op">*</span> temperatures <span class="op">=</span> <span class="kw">new</span> <span class="dt">double</span><span class="op">[</span>length<span class="op">];</span></span>
+<span id="cb20-22"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb20-23"><a href=""></a>    <span class="op">{</span></span>
+<span id="cb20-24"><a href=""></a>        cout <span class="op">&lt;&lt;</span> <span class="st">"Temperature "</span> <span class="op">&lt;&lt;</span> i <span class="op">+</span> <span class="dv">1</span> <span class="op">&lt;&lt;</span> <span class="st">": "</span><span class="op">;</span></span>
+<span id="cb20-25"><a href=""></a>        cin <span class="op">&gt;&gt;</span> temperatures<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb20-26"><a href=""></a>    <span class="op">}</span></span>
+<span id="cb20-27"><a href=""></a></span>
+<span id="cb20-28"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb20-29"><a href=""></a>        cout <span class="op">&lt;&lt;</span> temperatures<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb20-30"><a href=""></a></span>
+<span id="cb20-31"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> temperatures<span class="op">;</span></span>
+<span id="cb20-32"><a href=""></a>    temperatures <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb20-33"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb20-34"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 39 -->
 </section>
-<section id="three-meanings-of-size-1" class="slide level2">
-<h2>Three Meanings of Size</h2>
+<section id="three-meanings-of-size-both-flavors" class="slide level2 smaller">
+<h2>Three Meanings of Size, Both Flavors</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Term</th>
+<th>Stack flavor</th>
+<th>Heap flavor</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Storage reserved</td>
+<td><code>CAPACITY</code>, fixed when the code is written (10)</td>
+<td>Allocated length, chosen at runtime by <code>new int[length]</code></td>
+</tr>
+<tr class="even">
+<td>Requested length</td>
+<td>User asks for 12</td>
+<td>User asks for 12</td>
+</tr>
+<tr class="odd">
+<td>After validation</td>
+<td>12 is rejected (over capacity); a later request for 8 is accepted</td>
+<td>12 is accepted; 12 elements are allocated</td>
+</tr>
+<tr class="even">
+<td>Logical length</td>
+<td>8 of 10 slots in use</td>
+<td>12, the same as the allocated length</td>
+</tr>
+</tbody>
+</table>
+<p>The stack flavor wastes unused slots and rejects large requests; the heap flavor fits the request exactly, but adds an owner and a <code>delete[]</code>. On the heap, capacity and length come apart again only when we deliberately keep spare slots (Grow by Doubling, in the next topic).</p>
+<!-- Slide 40 -->
+</section>
+<section id="same-function-either-flavor" class="slide level2 smaller">
+<h2>Same Function, Either Flavor</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb21-1"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">);</span>   <span class="co">// requires length &gt;= 1</span></span>
+<span id="cb21-2"><a href=""></a></span>
+<span id="cb21-3"><a href=""></a><span class="dt">int</span> stackScores<span class="op">[</span><span class="dv">10</span><span class="op">]</span> <span class="op">=</span> <span class="op">{</span><span class="dv">12</span><span class="op">,</span> <span class="dv">18</span><span class="op">,</span> <span class="dv">24</span><span class="op">,</span> <span class="dv">30</span><span class="op">};</span></span>
+<span id="cb21-4"><a href=""></a><span class="dt">int</span><span class="op">*</span> heapScores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">4</span><span class="op">]{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">};</span></span>
+<span id="cb21-5"><a href=""></a></span>
+<span id="cb21-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> average<span class="op">(</span>stackScores<span class="op">,</span> <span class="dv">4</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span>   <span class="co">// 21</span></span>
+<span id="cb21-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> average<span class="op">(</span>heapScores<span class="op">,</span> <span class="dv">4</span><span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span>    <span class="co">// 25</span></span>
+<span id="cb21-8"><a href=""></a></span>
+<span id="cb21-9"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> heapScores<span class="op">;</span></span>
+<span id="cb21-10"><a href=""></a>heapScores <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
-<li><strong>Requested length:</strong> input proposed by the user.</li>
-<li><strong>Allocated length:</strong> elements reserved by the successful <code>new[]</code> expression.</li>
-<li><strong>Logical length:</strong> elements the program currently treats as valid.</li>
+<li><code>average</code> receives an address and a length; it cannot tell where the array lives. Its contract requires at least one element, as in the lab.</li>
+<li>Where the array lives, and who cleans it up, is the caller’s business.</li>
 </ul>
-<p>In the heap pseudodynamic pattern, these values usually become the same after validation.</p>
-<!-- Slide 51 -->
-</section>
-<section id="pass-pointer-and-length-together" class="slide level2">
-<h2>Pass Pointer and Length Together</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb27-1"><a href=""></a><span class="dt">void</span> display<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">);</span></span>
-<span id="cb27-2"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The pointer carries an address. The length carries the boundary contract.</p>
-<!-- Slide 52 -->
-</section>
-<section id="compute-through-a-pointer" class="slide level2 smaller">
-<h2>Compute Through a Pointer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb28-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb28-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb28-3"><a href=""></a></span>
-<span id="cb28-4"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">);</span></span>
-<span id="cb28-5"><a href=""></a></span>
-<span id="cb28-6"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
-<span id="cb28-7"><a href=""></a><span class="op">{</span></span>
-<span id="cb28-8"><a href=""></a>    <span class="dt">int</span> length <span class="op">=</span> <span class="dv">4</span><span class="op">;</span></span>
-<span id="cb28-9"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">]{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">,</span> <span class="dv">30</span><span class="op">,</span> <span class="dv">40</span><span class="op">};</span></span>
-<span id="cb28-10"><a href=""></a>    cout <span class="op">&lt;&lt;</span> average<span class="op">(</span>values<span class="op">,</span> length<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb28-11"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb28-12"><a href=""></a>    values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb28-13"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb28-14"><a href=""></a><span class="op">}</span></span>
-<span id="cb28-15"><a href=""></a></span>
-<span id="cb28-16"><a href=""></a><span class="dt">double</span> average<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">)</span></span>
-<span id="cb28-17"><a href=""></a><span class="op">{</span></span>
-<span id="cb28-18"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb28-19"><a href=""></a>        <span class="cf">return</span> <span class="fl">0.0</span><span class="op">;</span></span>
-<span id="cb28-20"><a href=""></a></span>
-<span id="cb28-21"><a href=""></a>    <span class="dt">int</span> total <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb28-22"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb28-23"><a href=""></a>        total <span class="op">+=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb28-24"><a href=""></a>    <span class="cf">return</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span>total<span class="op">)</span> <span class="op">/</span> length<span class="op">;</span></span>
-<span id="cb28-25"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 53 -->
+<!-- Slide 41 -->
 </section>
 <section id="where-are-the-bounds" class="slide level2">
 <h2>Where Are the Bounds?</h2>
@@ -1074,52 +1153,19 @@ Dr.&nbsp;Caleb Fowler
 <li><code>values[length]</code> is already one element beyond the allocation.</li>
 <li>An out-of-bounds read or write causes undefined behavior.</li>
 </ul>
-<!-- Slide 54 -->
+<!-- Slide 42 -->
 </section>
 <section id="one-element-too-far" class="slide level2">
 <h2>One Element Too Far</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb29-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">3</span><span class="op">]{</span><span class="dv">4</span><span class="op">,</span> <span class="dv">8</span><span class="op">,</span> <span class="dv">12</span><span class="op">};</span></span>
-<span id="cb29-2"><a href=""></a></span>
-<span id="cb29-3"><a href=""></a>cout <span class="op">&lt;&lt;</span> values<span class="op">[</span><span class="dv">2</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span>  <span class="co">// Last valid element</span></span>
-<span id="cb29-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> values<span class="op">[</span><span class="dv">3</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span>  <span class="co">// Outside the allocation</span></span>
-<span id="cb29-5"><a href=""></a></span>
-<span id="cb29-6"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb22-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">3</span><span class="op">]{</span><span class="dv">4</span><span class="op">,</span> <span class="dv">8</span><span class="op">,</span> <span class="dv">12</span><span class="op">};</span></span>
+<span id="cb22-2"><a href=""></a></span>
+<span id="cb22-3"><a href=""></a>cout <span class="op">&lt;&lt;</span> values<span class="op">[</span><span class="dv">2</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span>  <span class="co">// Last valid element</span></span>
+<span id="cb22-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> values<span class="op">[</span><span class="dv">3</span><span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span>  <span class="co">// Outside the allocation</span></span>
+<span id="cb22-5"><a href=""></a></span>
+<span id="cb22-6"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><strong>Predict:</strong> is any particular output guaranteed for the second statement?</p>
-<!-- Slide 55 -->
-</section>
-<section id="preserve-the-base-address" class="slide level2">
-<h2>Preserve the Base Address</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb30-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">4</span><span class="op">]{</span><span class="dv">3</span><span class="op">,</span> <span class="dv">6</span><span class="op">,</span> <span class="dv">9</span><span class="op">,</span> <span class="dv">12</span><span class="op">};</span></span>
-<span id="cb30-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> cursor <span class="op">=</span> values<span class="op">;</span></span>
-<span id="cb30-3"><a href=""></a></span>
-<span id="cb30-4"><a href=""></a>cursor<span class="op">++;</span></span>
-<span id="cb30-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>cursor <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb30-6"><a href=""></a></span>
-<span id="cb30-7"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb30-8"><a href=""></a>values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The owning pointer retains the address returned by <code>new[]</code>.</p>
-<!-- Slide 56 -->
-</section>
-<section id="traverse-without-losing-ownership" class="slide level2">
-<h2>Traverse Without Losing Ownership</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb31-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> cursor <span class="op">=</span> values<span class="op">;</span></span>
-<span id="cb31-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> end <span class="op">=</span> values <span class="op">+</span> length<span class="op">;</span></span>
-<span id="cb31-3"><a href=""></a></span>
-<span id="cb31-4"><a href=""></a><span class="cf">while</span> <span class="op">(</span>cursor <span class="op">!=</span> end<span class="op">)</span></span>
-<span id="cb31-5"><a href=""></a><span class="op">{</span></span>
-<span id="cb31-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>cursor <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb31-7"><a href=""></a>    cursor<span class="op">++;</span></span>
-<span id="cb31-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>cursor</code> moves; <code>values</code> continues to own the base address.</p>
-<!-- Slide 57 -->
-</section>
-<section id="losing-the-only-pointer" class="slide level2">
-<h2>Losing the Only Pointer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb32-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">10</span><span class="op">];</span></span>
-<span id="cb32-2"><a href=""></a>values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The allocation still exists, but its address is gone. It can no longer be released.</p>
 <aside class="notes">
-<p>[Graphic suggestion: heap block with its ownership arrow removed while the pointer now holds <code>nullptr</code>.]</p>
+<p>Answer: no. <code>values[3]</code> is one element past the allocation, so the behavior is undefined: it may print a leftover number, a different number each run, or crash. Nothing about the output is guaranteed, which is why the bound must be tracked by the programmer.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1131,74 +1177,443 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 58 -->
+<!-- Slide 43 -->
 </section>
-<section id="cleanup-before-every-return" class="slide level2">
-<h2>Cleanup Before Every Return</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb33-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span>
-<span id="cb33-2"><a href=""></a></span>
-<span id="cb33-3"><a href=""></a><span class="cf">if</span> <span class="op">(!</span>readValues<span class="op">(</span>values<span class="op">,</span> length<span class="op">))</span></span>
-<span id="cb33-4"><a href=""></a><span class="op">{</span></span>
-<span id="cb33-5"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb33-6"><a href=""></a>    values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb33-7"><a href=""></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb33-8"><a href=""></a><span class="op">}</span></span>
-<span id="cb33-9"><a href=""></a></span>
-<span id="cb33-10"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb33-11"><a href=""></a>values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb33-12"><a href=""></a><span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Each exit path must honor the ownership invariant.</p>
-<!-- Slide 59 -->
+<section id="preserve-the-base-address" class="slide level2">
+<h2>Preserve the Base Address</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb23-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span><span class="dv">4</span><span class="op">]{</span><span class="dv">3</span><span class="op">,</span> <span class="dv">6</span><span class="op">,</span> <span class="dv">9</span><span class="op">,</span> <span class="dv">12</span><span class="op">};</span></span>
+<span id="cb23-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> cursor <span class="op">=</span> values<span class="op">;</span></span>
+<span id="cb23-3"><a href=""></a></span>
+<span id="cb23-4"><a href=""></a>cursor<span class="op">++;</span></span>
+<span id="cb23-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>cursor <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb23-6"><a href=""></a></span>
+<span id="cb23-7"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb23-8"><a href=""></a>values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Predict:</strong> what prints? Which pointer must <code>delete[]</code> receive?</p>
+<div class="fragment">
+<p>The owning pointer <code>values</code> retains the address returned by <code>new[]</code>; <code>cursor</code> only borrows it.</p>
+</div>
+<aside class="notes">
+<p>Answer: it prints 6, because <code>cursor</code> moved one element. <code>delete[]</code> must receive <code>values</code>, the exact address <code>new[]</code> returned; passing <code>cursor</code> is the crash in Break It change 4.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 44 -->
 </section>
-<section id="one-cleanup-path" class="slide level2">
-<h2>One Cleanup Path</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb34-1"><a href=""></a><span class="dt">int</span> result <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb34-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span>
-<span id="cb34-3"><a href=""></a></span>
-<span id="cb34-4"><a href=""></a><span class="cf">if</span> <span class="op">(!</span>readValues<span class="op">(</span>values<span class="op">,</span> length<span class="op">))</span></span>
-<span id="cb34-5"><a href=""></a>    result <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb34-6"><a href=""></a><span class="cf">else</span></span>
-<span id="cb34-7"><a href=""></a>    display<span class="op">(</span>values<span class="op">,</span> length<span class="op">);</span></span>
-<span id="cb34-8"><a href=""></a></span>
-<span id="cb34-9"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb34-10"><a href=""></a>values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb34-11"><a href=""></a><span class="cf">return</span> result<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>One release point makes manual ownership easier to audit.</p>
-<!-- Slide 60 -->
+<section id="traverse-without-losing-ownership" class="slide level2">
+<h2>Traverse Without Losing Ownership</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb24-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> cursor <span class="op">=</span> values<span class="op">;</span></span>
+<span id="cb24-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> end <span class="op">=</span> values <span class="op">+</span> length<span class="op">;</span></span>
+<span id="cb24-3"><a href=""></a></span>
+<span id="cb24-4"><a href=""></a><span class="cf">while</span> <span class="op">(</span>cursor <span class="op">!=</span> end<span class="op">)</span></span>
+<span id="cb24-5"><a href=""></a><span class="op">{</span></span>
+<span id="cb24-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>cursor <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb24-7"><a href=""></a>    cursor<span class="op">++;</span></span>
+<span id="cb24-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>cursor</code> moves; <code>values</code> continues to own the base address.</p>
+<!-- Slide 45 -->
 </section>
-<section id="still-pseudodynamic" class="slide level2">
-<h2>Still Pseudodynamic</h2>
-<ul>
-<li>The array length can be chosen at runtime.</li>
-<li>Once the heap block is allocated, that block does not change size.</li>
-<li>To change the size, the program must allocate a different block and move the data it wants to keep.</li>
-</ul>
-<!-- Slide 61 -->
-</section>
-<section id="summary-2" class="slide level2">
+<section id="summary-1" class="slide level2">
 <h2>Summary</h2>
 <ul>
 <li>Heap pseudodynamic memory uses <code>new[]</code> to choose array length at runtime.</li>
 <li>The allocation has a fixed size until it is released, so ownership and bounds must be tracked explicitly.</li>
 </ul>
-<!-- Slide 62 -->
+<!-- Slide 46 -->
+<!-- Topic 3x: Coding Lab: A Pseudodynamic Array -->
+<!-- Slides 47–50 -->
+</section></section>
+<section>
+<section id="coding-lab-a-pseudodynamic-array" class="title-slide slide level1 center">
+<h1>Coding Lab: A Pseudodynamic Array</h1>
+<aside class="notes">
+<p>Slides 47–50</p>
+<p>About 25 minutes. Part 1 builds the heap flavor of a pseudodynamic array; Part 2 breaks it on purpose. Solution: <code>cpp/coding_lab_pseudodynamic.cpp</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 47 -->
+</section>
+<section id="part-1-build-a-pseudodynamic-array" class="slide level2 smaller">
+<h2>Part 1: Build a Pseudodynamic Array</h2>
+<div class="columns">
+<div class="column" style="width:58%;">
+<p>Start from <code>coding_lab_pseudodynamic_starter.cpp</code>. The functions <code>readScores</code>, <code>display</code>, <code>average</code>, and <code>highest</code> are already written. You write <code>main</code>:</p>
+<ol type="1">
+<li>Ask how many scores; repeat until the answer is <code>0</code> or more</li>
+<li>If it is <code>0</code>, print <code>No scores entered.</code> and stop</li>
+<li>Allocate exactly that many <code>int</code>s with <code>new[]</code></li>
+<li>Call the four functions</li>
+<li>Release the array with <code>delete[]</code> and set the pointer to <code>nullptr</code></li>
+</ol>
+<p><strong>Stretch:</strong> write the stack flavor too: <code>const int CAPACITY = 10;</code>, and validate <code>0</code> through <code>CAPACITY</code>.</p>
+</div><div class="column" style="width:42%;">
+<p>Sample run:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode numberSource text number-lines code-with-copy"><code class="sourceCode"><span id="cb25-1"><a href=""></a>How many scores? 4</span>
+<span id="cb25-2"><a href=""></a>Score 1: 88</span>
+<span id="cb25-3"><a href=""></a>Score 2: 92</span>
+<span id="cb25-4"><a href=""></a>Score 3: 75</span>
+<span id="cb25-5"><a href=""></a>Score 4: 80</span>
+<span id="cb25-6"><a href=""></a>Scores: 88 92 75 80</span>
+<span id="cb25-7"><a href=""></a>Average: 83.75</span>
+<span id="cb25-8"><a href=""></a>Highest: 92</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Test with <code>-3</code> (then a valid answer), <code>0</code>, <code>1</code>, and <code>4</code> scores.</p>
+</div></div>
+<aside class="notes">
+<p>Hand out <code>cpp/coding_lab_pseudodynamic_starter.cpp</code> (TODO 1–5 mark the work); the full solution is <code>cpp/coding_lab_pseudodynamic.cpp</code>. The starter keeps the lab on today’s new material, the <code>new[]</code> lifecycle, instead of re-practicing 12.01’s array functions. Watch for students who allocate before validating, who use <code>delete</code> instead of <code>delete[]</code>, and who forget to set the pointer to <code>nullptr</code>. Both <code>average</code> and <code>highest</code> assume <code>length</code> is at least 1; that is why step 2 stops on 0.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 48 -->
+</section>
+<section id="part-2-break-it" class="slide level2 smaller">
+<h2>Part 2: Break It</h2>
+<p>Make <strong>one</strong> change at a time. <strong>Predict</strong> what will happen, then compile and run. Undo the change before the next one.</p>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>In <code>display</code>, loop with <code>i &lt;= length</code></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Release with <code>delete scores;</code> instead of <code>delete[] scores;</code></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Remove the <code>delete[] scores;</code> line</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Add <code>scores++;</code> just before <code>delete[] scores;</code></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Remove the step 2 check, then enter <code>0</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>For each change: Does it compile? Does it run? Is the output right? Is the memory handled correctly?</li>
+</ul>
+<aside class="notes">
+<p>Give students about 10 minutes. Ask for written predictions before anyone compiles. Results on the next slide were tested with g++ -Wall -Wextra on Linux. Undefined behavior can look different on another machine, so treat answers 1 and 5 as what happened on ours.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 49 -->
+</section>
+<section id="break-it-answers-to-slide-49" class="slide level2 smaller">
+<h2>Break It: Answers to Slide 49</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>What happened</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Compiles; on our machine it printed one extra number (0) after the real scores</td>
+<td><code>scores[length]</code> is one element past the allocation (undefined behavior)</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Compiles; newer g++ versions warn (<code>-Wmismatched-new-delete</code>), but g++ 11 did not in our test; runs with no visible symptom</td>
+<td><code>new[]</code> must be matched with <code>delete[]</code>; the mismatch is undefined behavior</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Compiles and runs normally</td>
+<td>The array is never released: a <strong>memory leak</strong>. Nothing in the output reveals it</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Compiler warning; prints the results, then crashes (<code>free(): invalid pointer</code>)</td>
+<td><code>delete[]</code> needs the exact address <code>new[]</code> returned; the owning pointer was moved</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Prints <code>Average: nan</code> (or <code>-nan</code>, depending on the platform) and a garbage <code>Highest</code></td>
+<td>With no elements, <code>average</code> divides by zero and <code>highest</code> reads <code>scores[0]</code>, which does not exist</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Change 4 crashes and change 2 may draw a warning; changes 1, 3, and 5 are silent. That is why every allocation needs a clear owner, a matching release, and a checked length</li>
+</ul>
+<aside class="notes">
+<p>Debrief in this order: 3, 2, 4, 1, 5. Change 3 sets up next lecture: leaks are invisible in normal output, and tools such as AddressSanitizer or <code>leaks</code> on macOS are how programmers find them. Change 4 connects to “Preserve the Base Address” and “Traverse Without Losing Ownership.” Change 5 connects to “Zero Elements: Allocate Nothing.”</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 50 -->
 <!-- Topic 4: Dynamic Memory -->
-<!-- Slides 63–80 -->
+<!-- Slides 51–67 -->
 </section></section>
 <section>
 <section id="dynamic-memory" class="title-slide slide level1 center">
 <h1>Dynamic Memory</h1>
-<!-- Slide 63 -->
+<!-- Slide 51 -->
 </section>
 <section id="when-the-data-changes-the-size" class="slide level2 smaller">
 <h2>When the Data Changes the Size</h2>
 <ul>
 <li>Heap pseudodynamic memory chooses a size when the allocation is created.</li>
-<li>Truly dynamic memory changes allocation size as the program’s data changes.</li>
+<li>Truly dynamic memory replaces the allocation with a different-sized one as the program’s data changes.</li>
 </ul>
 <p>The program does not ask the user for a new length each time. The data operation itself creates the need for a different array size.</p>
 <aside class="notes">
-<p>Slides 63–80 This topic is organized around <code>rdaa.cpp</code>, the real dynamically allocated array example.</p>
+<p>Slides 51–67 This topic is organized around <code>rdaa.cpp</code>, the real dynamically allocated array example.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 52 -->
+</section>
+<section id="the-rdaa.cpp-story" class="slide level2">
+<h2>The rdaa.cpp Story</h2>
+<ol type="1">
+<li>Build an array with one value.</li>
+<li>Add a second value by creating a larger array.</li>
+<li>Remove a value by creating a smaller array.</li>
+</ol>
+<p>Each size change is really a new allocation plus a transfer of the values that still matter.</p>
+<!-- Slide 53 -->
+</section>
+<section id="start-with-one-element" class="slide level2">
+<h2>Start With One Element</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb26-1"><a href=""></a><span class="dt">int</span> length <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb26-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span>
+<span id="cb26-3"><a href=""></a>values<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>At this moment, <code>values</code> owns a heap array with exactly one element.</p>
+<!-- Slide 54 -->
+</section>
+<section id="grow-in-response-to-new-data" class="slide level2">
+<h2>Grow in Response to New Data</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb27-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb27-2"><a href=""></a>temporary<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb27-3"><a href=""></a>temporary<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> <span class="dv">20</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>The new value <code>20</code> requires a larger array. The old value is copied while both arrays are alive.</p>
+<!-- Slide 55 -->
+</section>
+<section id="transfer-ownership-after-copy" class="slide level2">
+<h2>Transfer Ownership After Copy</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb28-1"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb28-2"><a href=""></a>values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb28-3"><a href=""></a>temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb28-4"><a href=""></a>length<span class="op">++;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><code>values</code> becomes the owner of the larger array only after the old array has been released. The length changes last.</p>
+<!-- Slide 56 -->
+</section>
+<section id="picture-the-grow-step" class="slide level2">
+<h2>Picture the Grow Step</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/resize_grow.svg" class="quarto-figure quarto-figure-center" style="height: 420px; width: auto;"></p>
+</figure>
+</div>
+<aside class="notes">
+<p>Walk the three rows. In row 1 two heap arrays exist at once. In row 2 <code>values</code> still holds the released array’s address, so it must not be used. In row 3 <code>values</code> takes over the new array, <code>temporary</code> lets go, and only then does <code>length</code> change.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 57 -->
+</section>
+<section id="shrink-when-data-is-removed" class="slide level2">
+<h2>Shrink When Data Is Removed</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb29-1"><a href=""></a>temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">-</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb29-2"><a href=""></a>temporary<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb29-3"><a href=""></a></span>
+<span id="cb29-4"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb29-5"><a href=""></a>values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb29-6"><a href=""></a>temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb29-7"><a href=""></a>length<span class="op">--;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Removing data from the right means the retained values fit in a smaller allocation.</p>
+<!-- Slide 58 -->
+</section>
+<section id="picture-the-shrink-step" class="slide level2">
+<h2>Picture the Shrink Step</h2>
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/resize_shrink.svg" class="quarto-figure quarto-figure-center" style="height: 420px; width: auto;"></p>
+</figure>
+</div>
+<aside class="notes">
+<p>Same three rows as growing: copy the kept values while both arrays are alive, release the old array, transfer ownership, and only then update <code>length</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 59 -->
+</section>
+<section id="finish-the-ownership-contract" class="slide level2">
+<h2>Finish the Ownership Contract</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb30-1"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb30-2"><a href=""></a>values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>After the final print, <code>values</code> still owns a heap array. <code>rdaa.cpp</code> ends by releasing it; without these two lines the program leaks the array (AddressSanitizer reports 4 bytes leaked).</p>
+<!-- Slide 60 -->
+</section>
+<section id="trace-the-size-changes" class="slide level2">
+<h2>Trace the Size Changes</h2>
+<p><strong>Predict:</strong> what prints after each stage?</p>
+<div class="fragment">
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Moment</th>
+<th>Owner</th>
+<th style="text-align: right;"><code>length</code></th>
+<th>Stored values (printed)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Start</td>
+<td><code>values</code></td>
+<td style="text-align: right;">1</td>
+<td><code>10</code></td>
+</tr>
+<tr class="even">
+<td>After grow</td>
+<td><code>values</code></td>
+<td style="text-align: right;">2</td>
+<td><code>10 20</code></td>
+</tr>
+<tr class="odd">
+<td>After shrink</td>
+<td><code>values</code></td>
+<td style="text-align: right;">1</td>
+<td><code>10</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Slide 61 -->
+</section>
+<section id="why-resizing-needs-a-new-array" class="slide level2">
+<h2>Why Resizing Needs a New Array</h2>
+<ul>
+<li>An existing allocation cannot grow or shrink in place through C++ syntax.</li>
+<li>Resizing means allocating a different block and preserving the desired values.</li>
+<li>Ownership transfers only after the copy succeeds.</li>
+</ul>
+<!-- Slide 62 -->
+</section>
+<section id="the-resize-algorithm" class="slide level2">
+<h2>The Resize Algorithm</h2>
+<ol type="1">
+<li>Decide the new length from the data operation.</li>
+<li>Allocate a temporary array.</li>
+<li>Copy the elements that still belong.</li>
+<li>Release the old array.</li>
+<li>Point the owner to the new array.</li>
+<li>Update the tracked length.</li>
+</ol>
+<!-- Slide 63 -->
+</section>
+<section id="predict-pass-the-pointer-by-value" class="slide level2 smaller">
+<h2>Predict: Pass the Pointer by Value</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb31-1"><a href=""></a><span class="dt">void</span> appendCopy<span class="op">(</span><span class="dt">int</span><span class="op">*</span> values<span class="op">,</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">,</span> <span class="dt">int</span> value<span class="op">)</span></span>
+<span id="cb31-2"><a href=""></a><span class="op">{</span></span>
+<span id="cb31-3"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb31-4"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb31-5"><a href=""></a>        temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb31-6"><a href=""></a>    temporary<span class="op">[</span>length<span class="op">]</span> <span class="op">=</span> value<span class="op">;</span></span>
+<span id="cb31-7"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb31-8"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb31-9"><a href=""></a>    length<span class="op">++;</span></span>
+<span id="cb31-10"><a href=""></a><span class="op">}</span></span>
+<span id="cb31-11"><a href=""></a></span>
+<span id="cb31-12"><a href=""></a><span class="dt">int</span> length <span class="op">=</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb31-13"><a href=""></a><span class="dt">int</span><span class="op">*</span> scores <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">]{</span><span class="dv">10</span><span class="op">,</span> <span class="dv">20</span><span class="op">};</span></span>
+<span id="cb31-14"><a href=""></a>appendCopy<span class="op">(</span>scores<span class="op">,</span> length<span class="op">,</span> <span class="dv">30</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Predict:</strong> after the call, what does <code>scores</code> hold? Is <code>scores[0]</code> safe to read?</p>
+<div class="fragment">
+<ul>
+<li><code>scores</code> still holds the <strong>old</strong> address, and that array was deleted. Reading it is undefined behavior, and the new array is leaked.</li>
+<li><code>length</code> was passed by reference, so it is now 3, describing an array the caller cannot reach.</li>
+<li>Recall 14.01, Changing <code>ptr</code> Versus Changing <code>*ptr</code>: assigning to a pointer parameter changes only the local copy.</li>
+<li><strong>Fix:</strong> <code>int*&amp; values</code>, a reference to the caller’s pointer, so <code>values = temporary</code> changes the caller’s <code>scores</code>.</li>
+</ul>
+</div>
+<aside class="notes">
+<p>Tested with AddressSanitizer: reading <code>scores[0]</code> after the call reports heap-use-after-free. <code>int*&amp;</code> reads right to left: a reference to a pointer to <code>int</code>. It is the same idea as <code>int&amp; length</code>, applied to a pointer variable.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -1212,285 +1627,101 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 64 -->
 </section>
-<section id="rdaa.cpp" class="slide level2 smaller">
-<h2>rdaa.cpp</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb35-1"><a href=""></a><span class="co">// rdaa.cpp  -- real dynamically allocated array</span></span>
-<span id="cb35-2"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb35-3"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb35-4"><a href=""></a></span>
-<span id="cb35-5"><a href=""></a><span class="dt">int</span> main<span class="op">(){</span>     <span class="co">// build the initial array</span></span>
-<span id="cb35-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> pInt <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb35-7"><a href=""></a>    <span class="dt">int</span> size <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb35-8"><a href=""></a></span>
-<span id="cb35-9"><a href=""></a>    pInt <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>size<span class="op">];</span></span>
-<span id="cb35-10"><a href=""></a>    pInt<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
-<span id="cb35-11"><a href=""></a></span>
-<span id="cb35-12"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb35-13"><a href=""></a>    cout <span class="op">&lt;&lt;</span> pInt<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"  "</span><span class="op">;</span></span>
-<span id="cb35-14"><a href=""></a>    cout <span class="op">&lt;&lt;</span> endl<span class="op">;</span></span>
-<span id="cb35-15"><a href=""></a></span>
-<span id="cb35-16"><a href=""></a><span class="co">// increase by 1</span></span>
-<span id="cb35-17"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> pTemp <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb35-18"><a href=""></a>    size<span class="op">++;</span></span>
-<span id="cb35-19"><a href=""></a>    pTemp <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>size<span class="op">];</span></span>
-<span id="cb35-20"><a href=""></a></span>
-<span id="cb35-21"><a href=""></a>    pTemp<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> pInt<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
-<span id="cb35-22"><a href=""></a>    pTemp<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> <span class="dv">20</span><span class="op">;</span></span>
-<span id="cb35-23"><a href=""></a></span>
-<span id="cb35-24"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> pInt<span class="op">;</span></span>
-<span id="cb35-25"><a href=""></a>    pInt <span class="op">=</span> pTemp<span class="op">;</span></span>
-<span id="cb35-26"><a href=""></a>    pTemp <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb35-27"><a href=""></a></span>
-<span id="cb35-28"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb35-29"><a href=""></a>    cout <span class="op">&lt;&lt;</span> pInt<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"  "</span><span class="op">;</span></span>
-<span id="cb35-30"><a href=""></a>    cout <span class="op">&lt;&lt;</span> endl<span class="op">;</span></span>
-<span id="cb35-31"><a href=""></a></span>
-<span id="cb35-32"><a href=""></a>    <span class="co">// decrease by 1 from the right</span></span>
-<span id="cb35-33"><a href=""></a><span class="co">//    int* pTemp = nullptr;</span></span>
-<span id="cb35-34"><a href=""></a>    size<span class="op">--;</span></span>
-<span id="cb35-35"><a href=""></a>    pTemp <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>size<span class="op">];</span></span>
-<span id="cb35-36"><a href=""></a>    pTemp<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> pInt<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
-<span id="cb35-37"><a href=""></a></span>
-<span id="cb35-38"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> pInt<span class="op">;</span></span>
-<span id="cb35-39"><a href=""></a>    pInt <span class="op">=</span> pTemp<span class="op">;</span></span>
-<span id="cb35-40"><a href=""></a>    pTemp <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb35-41"><a href=""></a></span>
-<span id="cb35-42"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> size<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb35-43"><a href=""></a>    cout <span class="op">&lt;&lt;</span> pInt<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"  "</span><span class="op">;</span></span>
-<span id="cb35-44"><a href=""></a>    cout <span class="op">&lt;&lt;</span> endl<span class="op">;</span></span>
-<span id="cb35-45"><a href=""></a></span>
-<span id="cb35-46"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb35-47"><a href=""></a><span class="op">}</span></span>
-<span id="cb35-48"><a href=""></a></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>This file is the complete example that the next slides dissect.</p>
-<!-- Slide 65 -->
-</section>
-<section id="the-rdaa.cpp-story" class="slide level2">
-<h2>The rdaa.cpp Story</h2>
-<ol type="1">
-<li>Build an array with one value.</li>
-<li>Add a second value by creating a larger array.</li>
-<li>Remove a value by creating a smaller array.</li>
-</ol>
-<p>Each size change is really a new allocation plus a transfer of the values that still matter.</p>
-<!-- Slide 66 -->
-</section>
-<section id="start-with-one-element" class="slide level2">
-<h2>Start With One Element</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb36-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> pInt <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb36-2"><a href=""></a><span class="dt">int</span> size <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb36-3"><a href=""></a></span>
-<span id="cb36-4"><a href=""></a>pInt <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>size<span class="op">];</span></span>
-<span id="cb36-5"><a href=""></a>pInt<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>At this moment, <code>pInt</code> owns a heap array with exactly one element.</p>
-<!-- Slide 67 -->
-</section>
-<section id="grow-in-response-to-new-data" class="slide level2">
-<h2>Grow in Response to New Data</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb37-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> pTemp <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb37-2"><a href=""></a>size<span class="op">++;</span></span>
-<span id="cb37-3"><a href=""></a>pTemp <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>size<span class="op">];</span></span>
-<span id="cb37-4"><a href=""></a></span>
-<span id="cb37-5"><a href=""></a>pTemp<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> pInt<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
-<span id="cb37-6"><a href=""></a>pTemp<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> <span class="dv">20</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The new value <code>20</code> requires a larger array. The old value is copied before ownership changes.</p>
-<!-- Slide 68 -->
-</section>
-<section id="transfer-ownership-after-copy" class="slide level2">
-<h2>Transfer Ownership After Copy</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb38-1"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> pInt<span class="op">;</span></span>
-<span id="cb38-2"><a href=""></a>pInt <span class="op">=</span> pTemp<span class="op">;</span></span>
-<span id="cb38-3"><a href=""></a>pTemp <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p><code>pInt</code> becomes the owner of the larger array only after the old array has been released.</p>
-<!-- Slide 69 -->
-</section>
-<section id="shrink-when-data-is-removed" class="slide level2">
-<h2>Shrink When Data Is Removed</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb39-1"><a href=""></a>size<span class="op">--;</span></span>
-<span id="cb39-2"><a href=""></a>pTemp <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>size<span class="op">];</span></span>
-<span id="cb39-3"><a href=""></a>pTemp<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> pInt<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
-<span id="cb39-4"><a href=""></a></span>
-<span id="cb39-5"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> pInt<span class="op">;</span></span>
-<span id="cb39-6"><a href=""></a>pInt <span class="op">=</span> pTemp<span class="op">;</span></span>
-<span id="cb39-7"><a href=""></a>pTemp <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Removing data from the right means the retained values fit in a smaller allocation.</p>
-<!-- Slide 70 -->
-</section>
-<section id="finish-the-ownership-contract" class="slide level2">
-<h2>Finish the Ownership Contract</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb40-1"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> pInt<span class="op">;</span></span>
-<span id="cb40-2"><a href=""></a>pInt <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>After the final print, <code>pInt</code> still owns a heap allocation. The program should release that last array before it ends.</p>
-<!-- Slide 71 -->
-</section>
-<section id="trace-the-size-changes" class="slide level2">
-<h2>Trace the Size Changes</h2>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Moment</th>
-<th>Owner</th>
-<th style="text-align: right;">Size</th>
-<th>Stored values</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>Start</td>
-<td><code>pInt</code></td>
-<td style="text-align: right;">1</td>
-<td><code>10</code></td>
-</tr>
-<tr class="even">
-<td>After grow</td>
-<td><code>pInt</code></td>
-<td style="text-align: right;">2</td>
-<td><code>10 20</code></td>
-</tr>
-<tr class="odd">
-<td>After shrink</td>
-<td><code>pInt</code></td>
-<td style="text-align: right;">1</td>
-<td><code>10</code></td>
-</tr>
-</tbody>
-</table>
-<p><strong>Predict:</strong> what would print after each stage?</p>
-<!-- Slide 72 -->
-</section>
-<section id="why-resizing-needs-a-new-array" class="slide level2">
-<h2>Why Resizing Needs a New Array</h2>
-<ul>
-<li>An existing allocation cannot grow or shrink in place through C++ syntax.</li>
-<li>Resizing means allocating a different block and preserving the desired values.</li>
-<li>Ownership transfers only after the copy succeeds.</li>
-</ul>
-<!-- Slide 73 -->
-</section>
-<section id="the-resize-algorithm" class="slide level2">
-<h2>The Resize Algorithm</h2>
-<ol type="1">
-<li>Decide the new length from the data operation.</li>
-<li>Allocate a temporary array.</li>
-<li>Copy the elements that still belong.</li>
-<li>Release the old array.</li>
-<li>Point the owner to the new array.</li>
-<li>Update the tracked length.</li>
-</ol>
-<!-- Slide 74 -->
-</section>
-<section id="how-many-elements-should-be-copied" class="slide level2">
-<h2>How Many Elements Should Be Copied?</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb41-1"><a href=""></a><span class="dt">int</span> copyCount <span class="op">=</span> oldLength<span class="op">;</span></span>
-<span id="cb41-2"><a href=""></a><span class="cf">if</span> <span class="op">(</span>newLength <span class="op">&lt;</span> oldLength<span class="op">)</span></span>
-<span id="cb41-3"><a href=""></a>    copyCount <span class="op">=</span> newLength<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The general rule is <code>min(oldLength, newLength)</code>.</p>
-<!-- Slide 75 -->
-</section>
 <section id="add-one-element" class="slide level2 smaller">
 <h2>Add One Element</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb42"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb42-1"><a href=""></a><span class="dt">void</span> append<span class="op">(</span><span class="dt">int</span><span class="op">*&amp;</span> values<span class="op">,</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">,</span> <span class="dt">int</span> value<span class="op">)</span></span>
-<span id="cb42-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb42-3"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
-<span id="cb42-4"><a href=""></a></span>
-<span id="cb42-5"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb42-6"><a href=""></a>        temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb42-7"><a href=""></a></span>
-<span id="cb42-8"><a href=""></a>    temporary<span class="op">[</span>length<span class="op">]</span> <span class="op">=</span> value<span class="op">;</span></span>
-<span id="cb42-9"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb42-10"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
-<span id="cb42-11"><a href=""></a>    temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb42-12"><a href=""></a>    length<span class="op">++;</span></span>
-<span id="cb42-13"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>Both pointer and length use reference parameters because the function changes the caller’s state.</p>
-<!-- Slide 76 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb32-1"><a href=""></a><span class="dt">void</span> append<span class="op">(</span><span class="dt">int</span><span class="op">*&amp;</span> values<span class="op">,</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">,</span> <span class="dt">int</span> value<span class="op">)</span></span>
+<span id="cb32-2"><a href=""></a><span class="op">{</span></span>
+<span id="cb32-3"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb32-4"><a href=""></a></span>
+<span id="cb32-5"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb32-6"><a href=""></a>        temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb32-7"><a href=""></a></span>
+<span id="cb32-8"><a href=""></a>    temporary<span class="op">[</span>length<span class="op">]</span> <span class="op">=</span> value<span class="op">;</span></span>
+<span id="cb32-9"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb32-10"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb32-11"><a href=""></a>    temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb32-12"><a href=""></a>    length<span class="op">++;</span></span>
+<span id="cb32-13"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p>Both pointer and length use reference parameters because the function changes the caller’s state: <code>int*&amp;</code> lets <code>values = temporary</code> reach the caller’s pointer.</p>
+<!-- Slide 65 -->
 </section>
-<section id="remove-the-last-element-1" class="slide level2">
+<section id="remove-the-last-element" class="slide level2 smaller">
 <h2>Remove the Last Element</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb43"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb43-1"><a href=""></a><span class="dt">bool</span> removeLast<span class="op">(</span><span class="dt">int</span><span class="op">*&amp;</span> values<span class="op">,</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">)</span></span>
-<span id="cb43-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb43-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb43-4"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb43-5"><a href=""></a></span>
-<span id="cb43-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb43-7"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">&gt;</span> <span class="dv">1</span><span class="op">)</span></span>
-<span id="cb43-8"><a href=""></a>        temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">-</span> <span class="dv">1</span><span class="op">];</span></span>
-<span id="cb43-9"><a href=""></a></span>
-<span id="cb43-10"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length <span class="op">-</span> <span class="dv">1</span><span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb43-11"><a href=""></a>        temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb43-12"><a href=""></a></span>
-<span id="cb43-13"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb43-14"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
-<span id="cb43-15"><a href=""></a>    length<span class="op">--;</span></span>
-<span id="cb43-16"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb43-17"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 77 -->
-</section>
-<section id="resize-to-any-length" class="slide level2 smaller">
-<h2>Resize to Any Length</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb44"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb44-1"><a href=""></a><span class="dt">void</span> resize<span class="op">(</span><span class="dt">int</span><span class="op">*&amp;</span> values<span class="op">,</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">,</span> <span class="dt">int</span> newLength<span class="op">)</span></span>
-<span id="cb44-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb44-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>newLength <span class="op">&lt;</span> <span class="dv">0</span> <span class="op">||</span> newLength <span class="op">==</span> length<span class="op">)</span></span>
-<span id="cb44-4"><a href=""></a>        <span class="cf">return</span><span class="op">;</span></span>
-<span id="cb44-5"><a href=""></a></span>
-<span id="cb44-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb44-7"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>newLength <span class="op">&gt;</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb44-8"><a href=""></a>        temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>newLength<span class="op">]{};</span></span>
-<span id="cb44-9"><a href=""></a></span>
-<span id="cb44-10"><a href=""></a>    <span class="dt">int</span> copyCount <span class="op">=</span> length<span class="op">;</span></span>
-<span id="cb44-11"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>newLength <span class="op">&lt;</span> length<span class="op">)</span></span>
-<span id="cb44-12"><a href=""></a>        copyCount <span class="op">=</span> newLength<span class="op">;</span></span>
-<span id="cb44-13"><a href=""></a></span>
-<span id="cb44-14"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> copyCount<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb44-15"><a href=""></a>        temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb44-16"><a href=""></a></span>
-<span id="cb44-17"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb44-18"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
-<span id="cb44-19"><a href=""></a>    length <span class="op">=</span> newLength<span class="op">;</span></span>
-<span id="cb44-20"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 78 -->
-</section>
-<section id="the-cost-of-resizing" class="slide level2">
-<h2>The Cost of Resizing</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb33-1"><a href=""></a><span class="dt">bool</span> removeLast<span class="op">(</span><span class="dt">int</span><span class="op">*&amp;</span> values<span class="op">,</span> <span class="dt">int</span><span class="op">&amp;</span> length<span class="op">)</span></span>
+<span id="cb33-2"><a href=""></a><span class="op">{</span></span>
+<span id="cb33-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb33-4"><a href=""></a>        <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb33-5"><a href=""></a></span>
+<span id="cb33-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb33-7"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">&gt;</span> <span class="dv">1</span><span class="op">)</span></span>
+<span id="cb33-8"><a href=""></a>        temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">-</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb33-9"><a href=""></a></span>
+<span id="cb33-10"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length <span class="op">-</span> <span class="dv">1</span><span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb33-11"><a href=""></a>        temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb33-12"><a href=""></a></span>
+<span id="cb33-13"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb33-14"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb33-15"><a href=""></a>    temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb33-16"><a href=""></a>    length<span class="op">--;</span></span>
+<span id="cb33-17"><a href=""></a>    <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb33-18"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<p><strong>Predict:</strong> <code>length</code> is 1. What do <code>values</code> and <code>length</code> hold after the call?</p>
+<div class="fragment">
 <ul>
-<li>Allocating a new block requires work proportional to the requested storage.</li>
-<li>Copying retained elements takes O(N) time.</li>
-<li>Growing by one element repeatedly can perform many unnecessary copies.</li>
+<li>No new array is allocated, the loop runs zero times, and the one-element array is released: <code>values</code> is <code>nullptr</code> and <code>length</code> is 0, our zero-length policy.</li>
+<li>Unlike the pseudodynamic <code>removeLast</code>, which only shortened the logical length, this version gives memory back.</li>
 </ul>
-<!-- Slide 79 -->
+</div>
+<!-- Slide 66 -->
 </section>
-<section id="summary-3" class="slide level2">
+<section id="summary-2" class="slide level2">
 <h2>Summary</h2>
 <ul>
-<li>Dynamic memory changes the allocation when the program’s data requires a different size.</li>
+<li>Dynamic memory replaces the allocation when the program’s data requires a different size.</li>
 <li>A resize is allocate, copy, release, transfer ownership, and update length.</li>
+<li>15.01 practices this: resizing to any length, the cost of growing one element at a time, and growing by doubling.</li>
 </ul>
-<!-- Slide 80 -->
+<!-- Slide 67 -->
 </section></section>
 <section id="key-takeaways" class="title-slide slide level1 center">
 <h1>Key Takeaways</h1>
-<ul>
-<li>Dynamic allocation separates an object’s lifetime from the scope that creates it.</li>
-<li>Pseudodynamic storage separates fixed capacity from runtime logical length.</li>
-<li>Heap arrays use <code>new[]</code> and the matching <code>delete[]</code>; a raw heap array does not track its length or check its bounds.</li>
-<li>Dynamic memory changes allocation size by allocating, copying, releasing, transferring ownership, and updating length.</li>
-</ul>
-<!-- Slide 81 -->
+<p>Answer before you leave:</p>
+<ol type="1">
+<li>Where does a pointer variable live, and where does the object it gets from <code>new</code> live?</li>
+<li>What release must match <code>new[]</code>, and what should the pointer hold afterward?</li>
+<li>How does the stack flavor of pseudodynamic memory separate capacity from logical length?</li>
+<li>In what order does a resize copy, release, transfer, and update length, and why that order?</li>
+</ol>
+<aside class="notes">
+<p>Give students a minute to write answers, then reveal. 1: the pointer variable is on the stack; the object from <code>new</code> is on the heap and has no name. 2: <code>delete[]</code>; then set the pointer to <code>nullptr</code>. 3: capacity is fixed when the code is written, and the logical length changes at runtime within <code>0 &lt;= length &lt;= capacity</code>. 4: copy while both arrays are alive, release the old array, point the owner at the new one, and update <code>length</code> last, so no step uses a released array or a wrong boundary.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 68 -->
 </section>
 
 <section id="next-time" class="title-slide slide level1 center">
 <h1>Next Time</h1>
 <ul>
+<li>Practice with real dynamic memory: growing and shrinking arrays</li>
 <li>Pointer errors, memory leaks, and dangling pointers</li>
 <li>Smart pointers and ownership</li>
 </ul>
-<!-- Slide 82 -->
+<!-- Slide 69 -->
 </section>
 
 <section>
 <section id="appendix" class="title-slide slide level1 center">
 <h1>Appendix</h1>
-<!-- Slide 83 -->
+<!-- Slide 70 -->
 </section>
 <section id="new-and-delete-good-practices" class="slide level2">
 <h2>new and delete: Good Practices</h2>
@@ -1499,7 +1730,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Preserve one clear owning pointer for each scalar allocation.</li>
 <li>Place the matching release near the end of the owner’s responsibility.</li>
 </ul>
-<!-- Slide 84 -->
+<!-- Slide 71 -->
 </section>
 <section id="new-and-delete-common-mistakes" class="slide level2">
 <h2>new and delete: Common Mistakes</h2>
@@ -1508,19 +1739,19 @@ Dr.&nbsp;Caleb Fowler
 <li>Forgetting cleanup on an early return</li>
 <li>Treating the pointer’s scope as the allocation’s lifetime</li>
 </ul>
-<!-- Slide 85 -->
+<!-- Slide 72 -->
 </section>
 <section id="new-and-delete-more-examples" class="slide level2">
 <h2>new and delete: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb45"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb45-1"><a href=""></a><span class="dt">char</span><span class="op">*</span> makeGrade<span class="op">(</span><span class="dt">char</span> value<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb45-2"><a href=""></a>    <span class="cf">return</span> <span class="kw">new</span> <span class="dt">char</span><span class="op">{</span>value<span class="op">};</span></span>
-<span id="cb45-3"><a href=""></a><span class="op">}</span></span>
-<span id="cb45-4"><a href=""></a></span>
-<span id="cb45-5"><a href=""></a><span class="dt">char</span><span class="op">*</span> grade <span class="op">=</span> makeGrade<span class="op">(</span><span class="ch">'A'</span><span class="op">);</span></span>
-<span id="cb45-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>grade <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb45-7"><a href=""></a><span class="kw">delete</span> grade<span class="op">;</span></span>
-<span id="cb45-8"><a href=""></a>grade <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 86 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb34-1"><a href=""></a><span class="dt">char</span><span class="op">*</span> makeGrade<span class="op">(</span><span class="dt">char</span> value<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb34-2"><a href=""></a>    <span class="cf">return</span> <span class="kw">new</span> <span class="dt">char</span><span class="op">{</span>value<span class="op">};</span></span>
+<span id="cb34-3"><a href=""></a><span class="op">}</span></span>
+<span id="cb34-4"><a href=""></a></span>
+<span id="cb34-5"><a href=""></a><span class="dt">char</span><span class="op">*</span> grade <span class="op">=</span> makeGrade<span class="op">(</span><span class="ch">'A'</span><span class="op">);</span></span>
+<span id="cb34-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>grade <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb34-7"><a href=""></a><span class="kw">delete</span> grade<span class="op">;</span></span>
+<span id="cb34-8"><a href=""></a>grade <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 73 -->
 </section>
 <section id="new-and-delete-practice-problems" class="slide level2">
 <h2>new and delete: Practice Problems</h2>
@@ -1529,7 +1760,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Allocate one <code>double</code>, modify it through its pointer, and release it.</li>
 <li>Label the owner and cleanup point in a function-return example.</li>
 </ol>
-<!-- Slide 87 -->
+<!-- Slide 74 -->
 </section>
 <section id="new-and-delete-ai-search-terms" class="slide level2">
 <h2>new and delete: AI Search Terms</h2>
@@ -1538,7 +1769,7 @@ Dr.&nbsp;Caleb Fowler
 <li>C++ scalar new and delete examples</li>
 <li>C++ ownership raw pointer examples</li>
 </ul>
-<!-- Slide 88 -->
+<!-- Slide 75 -->
 </section>
 <section id="new-and-delete-questions-for-reflection" class="slide level2">
 <h2>new and delete: Questions for Reflection</h2>
@@ -1546,7 +1777,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Why does the pointer’s lifetime differ from the allocation’s lifetime?</li>
 <li>Why must one owner be responsible for releasing a scalar allocation?</li>
 </ul>
-<!-- Slide 89 -->
+<!-- Slide 76 -->
 </section>
 <section id="pseudodynamic-memory-good-practices" class="slide level2">
 <h2>Pseudodynamic Memory: Good Practices</h2>
@@ -1555,7 +1786,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Validate requested length before using it.</li>
 <li>Pass logical length with the array and capacity to operations that may append.</li>
 </ul>
-<!-- Slide 90 -->
+<!-- Slide 77 -->
 </section>
 <section id="pseudodynamic-memory-common-mistakes" class="slide level2">
 <h2>Pseudodynamic Memory: Common Mistakes</h2>
@@ -1564,18 +1795,18 @@ Dr.&nbsp;Caleb Fowler
 <li>Allowing logical length to exceed capacity</li>
 <li>Growing logical length without initializing newly active elements</li>
 </ul>
-<!-- Slide 91 -->
+<!-- Slide 78 -->
 </section>
 <section id="pseudodynamic-memory-more-examples" class="slide level2">
 <h2>Pseudodynamic Memory: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb46"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb46-1"><a href=""></a><span class="dt">bool</span> contains<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">,</span> <span class="dt">int</span> target<span class="op">)</span></span>
-<span id="cb46-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb46-3"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb46-4"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">==</span> target<span class="op">)</span></span>
-<span id="cb46-5"><a href=""></a>            <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
-<span id="cb46-6"><a href=""></a>    <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
-<span id="cb46-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 92 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb35-1"><a href=""></a><span class="dt">bool</span> contains<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> values<span class="op">[],</span> <span class="dt">int</span> length<span class="op">,</span> <span class="dt">int</span> target<span class="op">)</span></span>
+<span id="cb35-2"><a href=""></a><span class="op">{</span></span>
+<span id="cb35-3"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb35-4"><a href=""></a>        <span class="cf">if</span> <span class="op">(</span>values<span class="op">[</span>i<span class="op">]</span> <span class="op">==</span> target<span class="op">)</span></span>
+<span id="cb35-5"><a href=""></a>            <span class="cf">return</span> <span class="kw">true</span><span class="op">;</span></span>
+<span id="cb35-6"><a href=""></a>    <span class="cf">return</span> <span class="kw">false</span><span class="op">;</span></span>
+<span id="cb35-7"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 79 -->
 </section>
 <section id="pseudodynamic-memory-practice-problems" class="slide level2">
 <h2>Pseudodynamic Memory: Practice Problems</h2>
@@ -1584,7 +1815,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Write <code>removeAt</code> and shift later elements left.</li>
 <li>Trace capacity and logical length after five operations.</li>
 </ol>
-<!-- Slide 93 -->
+<!-- Slide 80 -->
 </section>
 <section id="pseudodynamic-memory-ai-search-terms" class="slide level2">
 <h2>Pseudodynamic Memory: AI Search Terms</h2>
@@ -1594,7 +1825,7 @@ Dr.&nbsp;Caleb Fowler
 <li>C++ array capacity versus length</li>
 <li>C++ array append with size variable</li>
 </ul>
-<!-- Slide 94 -->
+<!-- Slide 81 -->
 </section>
 <section id="pseudodynamic-memory-questions-for-reflection" class="slide level2">
 <h2>Pseudodynamic Memory: Questions for Reflection</h2>
@@ -1603,7 +1834,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Why can shrinking logical length occur without moving data?</li>
 <li>When is a fixed maximum an acceptable design constraint?</li>
 </ul>
-<!-- Slide 95 -->
+<!-- Slide 82 -->
 </section>
 <section id="pseudodynamic-memory---heap-good-practices" class="slide level2">
 <h2>Pseudodynamic Memory - Heap: Good Practices</h2>
@@ -1613,7 +1844,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Keep length beside the pointer and release ownership on every exit path.</li>
 <li>Prefer automatic ownership and standard containers in application code.</li>
 </ul>
-<!-- Slide 96 -->
+<!-- Slide 83 -->
 </section>
 <section id="pseudodynamic-memory---heap-common-mistakes" class="slide level2">
 <h2>Pseudodynamic Memory - Heap: Common Mistakes</h2>
@@ -1623,41 +1854,41 @@ Dr.&nbsp;Caleb Fowler
 <li>Accessing outside <code>0</code> through <code>length - 1</code></li>
 <li>Assuming the pointer knows how many elements were allocated</li>
 </ul>
-<!-- Slide 97 -->
+<!-- Slide 84 -->
 </section>
 <section id="pseudodynamic-memory---heap-more-examples" class="slide level2">
 <h2>Pseudodynamic Memory - Heap: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb47"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb47-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> clone<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> source<span class="op">[],</span> <span class="dt">int</span> length<span class="op">)</span></span>
-<span id="cb47-2"><a href=""></a><span class="op">{</span></span>
-<span id="cb47-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb47-4"><a href=""></a>        <span class="cf">return</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb47-5"><a href=""></a></span>
-<span id="cb47-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> copy <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span>
-<span id="cb47-7"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb47-8"><a href=""></a>        copy<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> source<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb47-9"><a href=""></a>    <span class="cf">return</span> copy<span class="op">;</span></span>
-<span id="cb47-10"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb36-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> clone<span class="op">(</span><span class="at">const</span> <span class="dt">int</span> source<span class="op">[],</span> <span class="dt">int</span> length<span class="op">)</span></span>
+<span id="cb36-2"><a href=""></a><span class="op">{</span></span>
+<span id="cb36-3"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb36-4"><a href=""></a>        <span class="cf">return</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb36-5"><a href=""></a></span>
+<span id="cb36-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> copy <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span>
+<span id="cb36-7"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb36-8"><a href=""></a>        copy<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> source<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb36-9"><a href=""></a>    <span class="cf">return</span> copy<span class="op">;</span></span>
+<span id="cb36-10"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p>The caller receives ownership of the returned allocation.</p>
-<!-- Slide 98 -->
+<!-- Slide 85 -->
 </section>
 <section id="pseudodynamic-memory---heap-practice-problems" class="slide level2">
 <h2>Pseudodynamic Memory - Heap: Practice Problems</h2>
 <ol type="1">
 <li>Allocate a heap array using a validated requested length.</li>
 <li>Pass a heap array and length to a display function.</li>
-<li>Rewrite a raw heap-array program with <code>unique_ptr&lt;int[]&gt;</code>.</li>
+<li>Change a heap-array program so that a length of 0 allocates nothing.</li>
 </ol>
-<!-- Slide 99 -->
+<!-- Slide 86 -->
 </section>
 <section id="pseudodynamic-memory---heap-ai-search-terms" class="slide level2">
 <h2>Pseudodynamic Memory - Heap: AI Search Terms</h2>
 <ul>
 <li>C++ dynamic array new delete array</li>
 <li>C++ preserve base pointer delete array</li>
-<li>C++ unique_ptr array make_unique bounds</li>
+<li>C++ new zero length array</li>
 <li>C++ heap array length parameter</li>
 </ul>
-<!-- Slide 100 -->
+<!-- Slide 87 -->
 </section>
 <section id="pseudodynamic-memory---heap-questions-for-reflection" class="slide level2">
 <h2>Pseudodynamic Memory - Heap: Questions for Reflection</h2>
@@ -1666,7 +1897,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Which responsibilities appear when storage moves from stack to heap?</li>
 <li>Which responsibilities disappear when raw storage becomes a <code>vector</code>?</li>
 </ul>
-<!-- Slide 101 -->
+<!-- Slide 88 -->
 </section>
 <section id="dynamic-memory-good-practices" class="slide level2">
 <h2>Dynamic Memory: Good Practices</h2>
@@ -1675,7 +1906,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Transfer ownership only after the retained values have been copied.</li>
 <li>Update the stored length after the owning pointer points to the new allocation.</li>
 </ul>
-<!-- Slide 102 -->
+<!-- Slide 89 -->
 </section>
 <section id="dynamic-memory-common-mistakes" class="slide level2">
 <h2>Dynamic Memory: Common Mistakes</h2>
@@ -1684,19 +1915,73 @@ Dr.&nbsp;Caleb Fowler
 <li>Deleting the old array before copying retained values</li>
 <li>Forgetting that repeated one-element growth performs repeated copying</li>
 </ul>
-<!-- Slide 103 -->
+<!-- Slide 90 -->
 </section>
 <section id="dynamic-memory-more-examples" class="slide level2">
 <h2>Dynamic Memory: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb48"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb48-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
-<span id="cb48-2"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb48-3"><a href=""></a>    temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb48-4"><a href=""></a></span>
-<span id="cb48-5"><a href=""></a>temporary<span class="op">[</span>length<span class="op">]</span> <span class="op">=</span> newValue<span class="op">;</span></span>
-<span id="cb48-6"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
-<span id="cb48-7"><a href=""></a>values <span class="op">=</span> temporary<span class="op">;</span></span>
-<span id="cb48-8"><a href=""></a>length<span class="op">++;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 104 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb37-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb37-2"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb37-3"><a href=""></a>    temporary<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> values<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb37-4"><a href=""></a></span>
+<span id="cb37-5"><a href=""></a>temporary<span class="op">[</span>length<span class="op">]</span> <span class="op">=</span> newValue<span class="op">;</span></span>
+<span id="cb37-6"><a href=""></a><span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb37-7"><a href=""></a>values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb37-8"><a href=""></a>length<span class="op">++;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 91 -->
+</section>
+<section id="dynamic-memory-complete-rdaa.cpp" class="slide level2 smaller">
+<h2>Dynamic Memory: Complete rdaa.cpp</h2>
+<div style="font-size: 75%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb38-1"><a href=""></a><span class="co">// rdaa.cpp -- a real dynamically allocated array: grow by one, then shrink by one</span></span>
+<span id="cb38-2"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb38-3"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
+<span id="cb38-4"><a href=""></a></span>
+<span id="cb38-5"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
+<span id="cb38-6"><a href=""></a><span class="op">{</span></span>
+<span id="cb38-7"><a href=""></a>    <span class="co">// Build the initial array</span></span>
+<span id="cb38-8"><a href=""></a>    <span class="dt">int</span> length <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb38-9"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> values <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length<span class="op">];</span></span>
+<span id="cb38-10"><a href=""></a>    values<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> <span class="dv">10</span><span class="op">;</span></span>
+<span id="cb38-11"><a href=""></a></span>
+<span id="cb38-12"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb38-13"><a href=""></a>        cout <span class="op">&lt;&lt;</span> values<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"  "</span><span class="op">;</span></span>
+<span id="cb38-14"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb38-15"><a href=""></a></span>
+<span id="cb38-16"><a href=""></a>    <span class="co">// Grow by one: allocate, copy, add, release, transfer, update length</span></span>
+<span id="cb38-17"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb38-18"><a href=""></a>    temporary<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb38-19"><a href=""></a>    temporary<span class="op">[</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> <span class="dv">20</span><span class="op">;</span></span>
+<span id="cb38-20"><a href=""></a></span>
+<span id="cb38-21"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb38-22"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb38-23"><a href=""></a>    temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb38-24"><a href=""></a>    length<span class="op">++;</span></span>
+<span id="cb38-25"><a href=""></a></span>
+<span id="cb38-26"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb38-27"><a href=""></a>        cout <span class="op">&lt;&lt;</span> values<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"  "</span><span class="op">;</span></span>
+<span id="cb38-28"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb38-29"><a href=""></a></span>
+<span id="cb38-30"><a href=""></a>    <span class="co">// Shrink by one from the right</span></span>
+<span id="cb38-31"><a href=""></a>    temporary <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">[</span>length <span class="op">-</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb38-32"><a href=""></a>    temporary<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> values<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb38-33"><a href=""></a></span>
+<span id="cb38-34"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb38-35"><a href=""></a>    values <span class="op">=</span> temporary<span class="op">;</span></span>
+<span id="cb38-36"><a href=""></a>    temporary <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb38-37"><a href=""></a>    length<span class="op">--;</span></span>
+<span id="cb38-38"><a href=""></a></span>
+<span id="cb38-39"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb38-40"><a href=""></a>        cout <span class="op">&lt;&lt;</span> values<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="st">"  "</span><span class="op">;</span></span>
+<span id="cb38-41"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
+<span id="cb38-42"><a href=""></a></span>
+<span id="cb38-43"><a href=""></a>    <span class="co">// Release the final array</span></span>
+<span id="cb38-44"><a href=""></a>    <span class="kw">delete</span><span class="op">[]</span> values<span class="op">;</span></span>
+<span id="cb38-45"><a href=""></a>    values <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb38-46"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb38-47"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div>
+<p>The complete file, assembled from the steps in Dynamic Memory.</p>
+<!-- Slide 92 -->
 </section>
 <section id="dynamic-memory-practice-problems" class="slide level2">
 <h2>Dynamic Memory: Practice Problems</h2>
@@ -1705,7 +1990,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Convert the grow step into an <code>append</code> function.</li>
 <li>Add a second append and count how many values are copied.</li>
 </ol>
-<!-- Slide 105 -->
+<!-- Slide 93 -->
 </section>
 <section id="dynamic-memory-ai-search-terms" class="slide level2">
 <h2>Dynamic Memory: AI Search Terms</h2>
@@ -1715,7 +2000,7 @@ Dr.&nbsp;Caleb Fowler
 <li>C++ dynamic array allocate copy delete pattern</li>
 <li>C++ vector versus raw dynamic array</li>
 </ul>
-<!-- Slide 106 -->
+<!-- Slide 94 -->
 </section>
 <section id="dynamic-memory-questions-for-reflection" class="slide level2">
 <h2>Dynamic Memory: Questions for Reflection</h2>
@@ -1724,7 +2009,7 @@ Dr.&nbsp;Caleb Fowler
 <li>When do two heap arrays exist at the same time?</li>
 <li>Why is <code>vector</code> the normal application-level version of this idea?</li>
 </ul>
-<!-- Slide 107 -->
+<!-- Slide 95 -->
 
 </section></section>
     </div>

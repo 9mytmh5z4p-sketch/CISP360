@@ -1,30 +1,20 @@
 <!-- Topic 3: Pseudodynamic Memory - Heap -->
-<!-- Slides 39–62 -->
+<!-- Slides 29–46 -->
 
 # Pseudodynamic Memory - Heap
-<!-- Slide 39 -->
+<!-- Slide 29 -->
 
 ## When Fixed Capacity Is Not Enough {.smaller}
 
 - What if the program should ask for the array length when it runs?
 - Heap allocation removes the compile-time capacity wall, but the allocation still has a fixed length once created.
+- **Heap flavor:** allocate exactly the requested length at runtime, a runtime-sized fixed array. Its capacity and logical length start out equal.
 
 ::: notes
-Slides 39–62
+Slides 29–46
 :::
 
-<!-- Slide 40 -->
-
----
-
-## Two Flavors
-
-- Stack flavor: a fixed-capacity array is declared as a local variable.
-- **Heap flavor:** an array is allocated on the heap after the program knows the requested length.
-
-The heap flavor is more flexible at program start, but it introduces ownership and cleanup responsibilities.
-
-<!-- Slide 41 -->
+<!-- Slide 30 -->
 
 ---
 
@@ -41,7 +31,7 @@ The second allocation reserves `count` contiguous `int` elements on the heap.
 [Graphic suggestion: two stack pointer variables, one pointing to a scalar heap cell and one to an array block.]
 :::
 
-<!-- Slide 42 -->
+<!-- Slide 31 -->
 
 ---
 
@@ -54,7 +44,7 @@ The second allocation reserves `count` contiguous `int` elements on the heap.
 
 The bracket form is part of the allocation contract.
 
-<!-- Slide 43 -->
+<!-- Slide 32 -->
 
 ---
 
@@ -70,21 +60,21 @@ delete[] values;
 
 Mixing scalar and array release forms causes undefined behavior.
 
-<!-- Slide 44 -->
+<!-- Slide 33 -->
 
 ---
 
 ## Pointer on the Stack, Array on the Heap
 
-- The pointer variable has its own storage and scope.
-- The heap array remains allocated until its owner releases it.
-- Losing the pointer does not release the array.
+![](images/heap_array.svg){fig-align="center" style="height: 260px; width: auto;"}
+
+- The pointer has its own scope; the array lives until `delete[]`. Losing the pointer does not release the array.
 
 ::: notes
-[Graphic suggestion: stack frame containing `values` and `length`, with an arrow to a heap block. Label the pointer and allocation lifetimes separately.]
+Same picture as the stack-or-heap activity, now with an array: `values` and `length` are stack variables; the four `int`s on the heap have no names and are reached only through `values`.
 :::
 
-<!-- Slide 45 -->
+<!-- Slide 34 -->
 
 ---
 
@@ -103,11 +93,11 @@ while (length < 0)
 
 No allocation should occur until the requested length satisfies the program contract.
 
-<!-- Slide 46 -->
+<!-- Slide 35 -->
 
 ---
 
-## Zero Elements Means No Allocation
+## Zero Elements: Allocate Nothing
 
 ```{.cpp}
 int* scores = nullptr;
@@ -116,24 +106,28 @@ if (length > 0)
     scores = new int[length];
 ```
 
-`nullptr` clearly represents “no array.” Both `delete[] nullptr` and guarded traversal are safe.
+- `new int[0]` is legal C++, but it gives an array with no usable elements.
+- **Our policy:** when `length` is 0, allocate nothing and leave the pointer `nullptr`. `delete[] nullptr` is safe and does nothing.
 
-<!-- Slide 47 -->
+::: notes
+This is a design choice, not a language rule. The rest of today's code, the coding lab, and the complete program on the following slides all follow it: validate `length >= 0`, and allocate only when `length > 0`.
+:::
+
+<!-- Slide 36 -->
 
 ---
 
-## Allocate the Requested Length
+## Initialize the Allocation
 
 ```{.cpp}
-int* scores = new int[length];
-
+// After the previous slide: scores owns length ints (length > 0)
 for (int index = 0; index < length; index++)
     scores[index] = 0;
 ```
 
 The allocated length is fixed for the lifetime of this allocation.
 
-<!-- Slide 48 -->
+<!-- Slide 37 -->
 
 ---
 
@@ -153,7 +147,7 @@ cout << '\n';
 
 **Boundary:** every subscript must remain below `length`.
 
-<!-- Slide 49 -->
+<!-- Slide 38 -->
 
 ---
 
@@ -168,9 +162,17 @@ int main()
     int length;
     cout << "How many temperatures? ";
     cin >> length;
+    while (length < 0)
+    {
+        cout << "Enter zero or more: ";
+        cin >> length;
+    }
 
-    if (length <= 0)
+    if (length == 0)
+    {
+        cout << "No temperatures entered.\n";
         return 0;
+    }
 
     double* temperatures = new double[length];
     for (int i = 0; i < length; i++)
@@ -188,66 +190,44 @@ int main()
 }
 ```
 
-<!-- Slide 50 -->
+<!-- Slide 39 -->
 
 ---
 
-## Three Meanings of Size
+## Three Meanings of Size, Both Flavors {.smaller}
 
-- **Requested length:** input proposed by the user.
-- **Allocated length:** elements reserved by the successful `new[]` expression.
-- **Logical length:** elements the program currently treats as valid.
+| Term | Stack flavor | Heap flavor |
+|---|---|---|
+| Storage reserved | `CAPACITY`, fixed when the code is written (10) | Allocated length, chosen at runtime by `new int[length]` |
+| Requested length | User asks for 12 | User asks for 12 |
+| After validation | 12 is rejected (over capacity); a later request for 8 is accepted | 12 is accepted; 12 elements are allocated |
+| Logical length | 8 of 10 slots in use | 12, the same as the allocated length |
 
-In the heap pseudodynamic pattern, these values usually become the same after validation.
+The stack flavor wastes unused slots and rejects large requests; the heap flavor fits the request exactly, but adds an owner and a `delete[]`. On the heap, capacity and length come apart again only when we deliberately keep spare slots (Grow by Doubling, in the next topic).
 
-<!-- Slide 51 -->
+<!-- Slide 40 -->
 
 ---
 
-## Pass Pointer and Length Together
+## Same Function, Either Flavor {.smaller}
 
 ```{.cpp}
-void display(const int values[], int length);
-double average(const int values[], int length);
+double average(const int values[], int length);   // requires length >= 1
+
+int stackScores[10] = {12, 18, 24, 30};
+int* heapScores = new int[4]{10, 20, 30, 40};
+
+cout << average(stackScores, 4) << '\n';   // 21
+cout << average(heapScores, 4) << '\n';    // 25
+
+delete[] heapScores;
+heapScores = nullptr;
 ```
 
-The pointer carries an address. The length carries the boundary contract.
+- `average` receives an address and a length; it cannot tell where the array lives. Its contract requires at least one element, as in the lab.
+- Where the array lives, and who cleans it up, is the caller's business.
 
-<!-- Slide 52 -->
-
----
-
-## Compute Through a Pointer {.smaller}
-
-```{.cpp}
-#include <iostream>
-using namespace std;
-
-double average(const int values[], int length);
-
-int main()
-{
-    int length = 4;
-    int* values = new int[length]{10, 20, 30, 40};
-    cout << average(values, length) << '\n';
-    delete[] values;
-    values = nullptr;
-    return 0;
-}
-
-double average(const int values[], int length)
-{
-    if (length == 0)
-        return 0.0;
-
-    int total = 0;
-    for (int i = 0; i < length; i++)
-        total += values[i];
-    return static_cast<double>(total) / length;
-}
-```
-
-<!-- Slide 53 -->
+<!-- Slide 41 -->
 
 ---
 
@@ -257,7 +237,7 @@ double average(const int values[], int length)
 - `values[length]` is already one element beyond the allocation.
 - An out-of-bounds read or write causes undefined behavior.
 
-<!-- Slide 54 -->
+<!-- Slide 42 -->
 
 ---
 
@@ -274,7 +254,11 @@ delete[] values;
 
 **Predict:** is any particular output guaranteed for the second statement?
 
-<!-- Slide 55 -->
+::: notes
+Answer: no. `values[3]` is one element past the allocation, so the behavior is undefined: it may print a leftover number, a different number each run, or crash. Nothing about the output is guaranteed, which is why the bound must be tracked by the programmer.
+:::
+
+<!-- Slide 43 -->
 
 ---
 
@@ -291,9 +275,17 @@ delete[] values;
 values = nullptr;
 ```
 
-The owning pointer retains the address returned by `new[]`.
+**Predict:** what prints? Which pointer must `delete[]` receive?
 
-<!-- Slide 56 -->
+::: {.fragment}
+The owning pointer `values` retains the address returned by `new[]`; `cursor` only borrows it.
+:::
+
+::: notes
+Answer: it prints 6, because `cursor` moved one element. `delete[]` must receive `values`, the exact address `new[]` returned; passing `cursor` is the crash in Break It change 4.
+:::
+
+<!-- Slide 44 -->
 
 ---
 
@@ -312,79 +304,7 @@ while (cursor != end)
 
 `cursor` moves; `values` continues to own the base address.
 
-<!-- Slide 57 -->
-
----
-
-## Losing the Only Pointer
-
-```{.cpp}
-int* values = new int[10];
-values = nullptr;
-```
-
-The allocation still exists, but its address is gone. It can no longer be released.
-
-::: notes
-[Graphic suggestion: heap block with its ownership arrow removed while the pointer now holds `nullptr`.]
-:::
-
-<!-- Slide 58 -->
-
----
-
-## Cleanup Before Every Return
-
-```{.cpp}
-int* values = new int[length];
-
-if (!readValues(values, length))
-{
-    delete[] values;
-    values = nullptr;
-    return 1;
-}
-
-delete[] values;
-values = nullptr;
-return 0;
-```
-
-Each exit path must honor the ownership invariant.
-
-<!-- Slide 59 -->
-
----
-
-## One Cleanup Path
-
-```{.cpp}
-int result = 0;
-int* values = new int[length];
-
-if (!readValues(values, length))
-    result = 1;
-else
-    display(values, length);
-
-delete[] values;
-values = nullptr;
-return result;
-```
-
-One release point makes manual ownership easier to audit.
-
-<!-- Slide 60 -->
-
----
-
-## Still Pseudodynamic
-
-- The array length can be chosen at runtime.
-- Once the heap block is allocated, that block does not change size.
-- To change the size, the program must allocate a different block and move the data it wants to keep.
-
-<!-- Slide 61 -->
+<!-- Slide 45 -->
 
 ---
 
@@ -393,4 +313,4 @@ One release point makes manual ownership easier to audit.
 - Heap pseudodynamic memory uses `new[]` to choose array length at runtime.
 - The allocation has a fixed size until it is released, so ownership and bounds must be tracked explicitly.
 
-<!-- Slide 62 -->
+<!-- Slide 46 -->

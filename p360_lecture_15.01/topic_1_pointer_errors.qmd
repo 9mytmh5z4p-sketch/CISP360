@@ -1,5 +1,5 @@
 <!-- Topic 1: Pointer Errors, Memory Leaks, and Dangling Pointers -->
-<!-- Slides 4–27 -->
+<!-- Slides 4–28 -->
 
 # Pointer Errors, Memory Leaks, and Dangling Pointers
 <!-- Slide 4 -->
@@ -10,7 +10,7 @@
 + The address looks ordinary, but dereferencing it is no longer valid.
 
 ::: notes
-Slides 4–27
+Slides 4–28
 [Graphic suggestion: a pointer arrow ending at a faded, crossed-out object.]
 :::
 
@@ -318,6 +318,33 @@ score = nullptr;
 
 ---
 
+## One Cleanup Path
+
+```{.cpp}
+int result = 0;
+int* score = new int{0};
+
+if (!(cin >> *score))
+    result = 1;
+else
+    cout << *score << "\n";
+
+delete score;
+score = nullptr;
+return result;
+```
+
++ One release point covers every path, which makes manual ownership easier to audit.
++ Smart pointers, next topic, remove the need to write this release at all.
+
+::: notes
+Moved here from 14.02. Contrast with the previous slide: instead of repeating `delete` on each exit, every path falls through to a single cleanup and a single `return`.
+:::
+
+<!-- Slide 24 -->
+
+---
+
 ## Ownership Must Be Singular and Visible
 
 | Role | Responsibility |
@@ -326,7 +353,7 @@ score = nullptr;
 | Borrower | Uses the object only while it remains alive |
 | Alias | Never assumes ownership merely because it has the address |
 
-<!-- Slide 24 -->
+<!-- Slide 25 -->
 
 ---
 
@@ -349,7 +376,7 @@ int main() {
 }
 ```
 
-<!-- Slide 25 -->
+<!-- Slide 26 -->
 
 ---
 
@@ -360,7 +387,7 @@ int main() {
 + Keep ownership unambiguous and distinguish owners from observers.
 + Match each allocation with exactly one correct release.
 
-<!-- Slide 26 -->
+<!-- Slide 27 -->
 
 ---
 
@@ -370,4 +397,4 @@ int main() {
 + Leaks lose access to live storage; dangling pointers retain access to dead storage.
 + Manual ownership makes every control path responsible for correct cleanup.
 
-<!-- Slide 27 -->
+<!-- Slide 28 -->

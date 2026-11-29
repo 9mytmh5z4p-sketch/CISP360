@@ -1,5 +1,5 @@
 <!-- Topic 1: new and delete -->
-<!-- Slides 4–19 -->
+<!-- Slides 4–18 -->
 
 # new and delete
 <!-- Slide 4 -->
@@ -10,7 +10,7 @@
 + What if the data must remain alive beyond the block that creates it?
 
 ::: notes
-Slides 4–19
+Slides 4–18
 [Graphic suggestion: a program requesting a new labeled block from a pool of available memory.]
 :::
 
@@ -18,11 +18,15 @@ Slides 4–19
 
 ---
 
-## Why This Matters
+## Two Places for Data: Stack and Heap
 
-+ Runtime decisions can determine whether and when an object is needed.
-+ Some data must remain alive after the creating function returns.
-+ Automatic storage alone cannot express every required lifetime.
+![](images/stack_heap_intro.svg){fig-align="center" style="height: 320px; width: auto;"}
+
+::: notes
+Read the two captions aloud: the stack holds named local variables, created and destroyed with their block (automatic storage); the heap holds objects made by `new`, reached through a pointer, alive until `delete` (dynamic storage).
+
+These are the two words the rest of today depends on, and the activity after this topic asks students to sort variables into them. Point out that `score` itself is on the stack; only the `int` it points to is on the heap. Stack and heap are the common names; the C++ standard calls them automatic and dynamic storage.
+:::
 
 <!-- Slide 6 -->
 
@@ -84,7 +88,7 @@ int* score = new int;
 + `score` stores the returned address.
 
 ::: notes
-[Graphic suggestion: stack variable score containing an arrow to one int-sized heap block.]
+Point back to the stack-and-heap picture: `score` is the stack box holding an address, and the new `int` is the unnamed heap box.
 :::
 
 <!-- Slide 9 -->
@@ -146,14 +150,22 @@ int main() {
 
 ## What Does delete Do?
 
-+ `delete` ends the dynamically allocated object's lifetime.
-+ The storage becomes available for reuse.
-+ The pointer variable still exists and still contains the old address.
-
 ```{.cpp}
+double* temperature = new double{98.6};
 delete temperature;
+// Predict: what does temperature hold now? Is *temperature safe?
 temperature = nullptr;
 ```
+
+::: {.fragment}
++ `delete` ends the object's lifetime; its storage becomes available for reuse.
++ The pointer variable still exists and still holds the old address, so `*temperature` is not safe.
++ Setting it to `nullptr` makes the empty state visible and testable.
+:::
+
+::: notes
+Take predictions before revealing. Most students expect `delete` to erase or null the pointer; it does neither. The next slide's table summarizes the three states.
+:::
 
 <!-- Slide 13 -->
 
@@ -216,19 +228,6 @@ double* readTemperature() {
 
 ---
 
-## The Scalar Lifetime Pattern
-
-| Step | C++ operation |
-|---|---|
-| Allocate and initialize | `int* value = new int{5};` |
-| Access the object | `cout << *value;` |
-| Release the object | `delete value;` |
-| Mark the pointer empty | `value = nullptr;` |
-
-<!-- Slide 17 -->
-
----
-
 ## The Ownership Contract
 
 For every dynamic allocation, identify:
@@ -237,7 +236,7 @@ For every dynamic allocation, identify:
 + Any pointers that merely borrow access
 + The exact point where the owner releases it
 
-<!-- Slide 18 -->
+<!-- Slide 17 -->
 
 ---
 
@@ -247,4 +246,4 @@ For every dynamic allocation, identify:
 + `delete` releases one scalar allocation.
 + Runtime flexibility comes with an ownership and cleanup obligation.
 
-<!-- Slide 19 -->
+<!-- Slide 18 -->

@@ -1,47 +1,47 @@
-// rdaa.cpp  -- real dynamically allocated array
+// rdaa.cpp -- a real dynamically allocated array: grow by one, then shrink by one
 #include <iostream>
 using namespace std;
 
-int main(){     // build the initial array
-    int* pInt = nullptr;
-    int size = 1;
+int main()
+{
+    // Build the initial array
+    int length = 1;
+    int* values = new int[length];
+    values[0] = 10;
 
-    pInt = new int[size];
-    pInt[0] = 10;
+    for (int i = 0; i < length; i++)
+        cout << values[i] << "  ";
+    cout << '\n';
 
-    for (int i = 0; i < size; i++)
-	cout << pInt[i] << "  ";
-    cout << endl;
+    // Grow by one: allocate, copy, add, release, transfer, update length
+    int* temporary = new int[length + 1];
+    temporary[0] = values[0];
+    temporary[1] = 20;
 
-// increase by 1
-    int* pTemp = nullptr;
-    size++;
-    pTemp = new int[size];
+    delete[] values;
+    values = temporary;
+    temporary = nullptr;
+    length++;
 
-    pTemp[0] = pInt[0];
-    pTemp[1] = 20;
+    for (int i = 0; i < length; i++)
+        cout << values[i] << "  ";
+    cout << '\n';
 
-    delete[] pInt;
-    pInt = pTemp;
-    pTemp = nullptr;
+    // Shrink by one from the right
+    temporary = new int[length - 1];
+    temporary[0] = values[0];
 
-    for (int i = 0; i < size; i++)
-	cout << pInt[i] << "  ";
-    cout << endl;
+    delete[] values;
+    values = temporary;
+    temporary = nullptr;
+    length--;
 
-    // decrease by 1 from the right
-//    int* pTemp = nullptr;
-    size--;
-    pTemp = new int[size];
-    pTemp[0] = pInt[0];
+    for (int i = 0; i < length; i++)
+        cout << values[i] << "  ";
+    cout << '\n';
 
-    delete[] pInt;
-    pInt = pTemp;
-    pTemp = nullptr;
-
-    for (int i = 0; i < size; i++)
-	cout << pInt[i] << "  ";
-    cout << endl;
-
+    // Release the final array
+    delete[] values;
+    values = nullptr;
     return 0;
 }

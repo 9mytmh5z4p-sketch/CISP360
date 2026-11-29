@@ -1,138 +1,30 @@
 <!-- Topic 2: Pseudodynamic Memory -->
-<!-- Slides 20–38 -->
+<!-- Slides 23–28 -->
 
 # Pseudodynamic Memory
-<!-- Slide 20 -->
-
-## Fixed Storage, Variable Use? {.smaller}
-
-- Can a fixed array use a length chosen when the program starts?
-- What remains fixed, and what is allowed to change?
-
-::: notes
-Slides 20–38
-Pseudodynamic memory is course terminology, not a standard C++ term.
-:::
-
-<!-- Slide 21 -->
-
----
-
-## Two Flavors
-
-- **Stack flavor:** a fixed-capacity array is declared as a local variable.
-- Heap flavor: an array is allocated on the heap after the program knows the requested length.
-
-Both patterns separate physical storage from the logical length the program is currently using.
-
-<!-- Slide 22 -->
-
----
-
-## Capacity Versus Logical Length
-
-- **Capacity** is the number of elements physically reserved.
-- **Logical length** is the number of elements currently treated as valid.
-- The logical length may change, but it must stay between `0` and `CAPACITY`.
-
-::: notes
-[Graphic suggestion: ten array cells with six marked active and four marked unused.]
-:::
-
 <!-- Slide 23 -->
 
----
+## Recall: Capacity and Logical Size {.smaller}
 
-## Three Meanings of Size
+::: {.incremental}
+- In 12.01, why did every loop stop at `size` instead of `CAPACITY`?
+- **Capacity:** slots physically reserved, fixed when the code is written (`CAPACITY`).
+- **Logical length:** 12.01's *logical size*, renamed: how many elements are currently valid. Rule: `0 <= length <= CAPACITY`.
+- **Requested length:** what the user asks for. With `CAPACITY` 10, a request for 12 is rejected and asked again; a request for 8 becomes a logical length of 8.
+- A fixed-capacity local array with a runtime logical length is the **stack flavor** of *pseudodynamic* memory, this course's name for the pattern, not a standard C++ term.
+:::
 
-| Term | Meaning | Example |
-|---|---|---:|
-| Capacity | Physical slots in the array | 100 |
-| Requested length | Amount the user asks to use | 8 |
-| Logical length | Valid elements after validation | 8 |
+::: notes
+Slides 23–28
 
-The requested length becomes the logical length only when it fits the capacity.
+Ask the first question before revealing anything (answer: the cells past `size` hold no valid data). This topic is review of 12.01's parallel-array pattern under the names used for the rest of today: `length` here means 12.01's `size`. The heap flavor comes in the next topic.
+:::
 
 <!-- Slide 24 -->
 
 ---
 
-## The Stack Pattern
-
-```{.cpp}
-const int CAPACITY = 100;
-double sales[CAPACITY] = {};
-int length;
-
-cout << "Number of sales values: ";
-cin >> length;
-```
-
-The allocation is fixed at compile time. The program chooses how much of it to use at runtime.
-
-<!-- Slide 25 -->
-
----
-
-## Steps for the Stack Pattern
-
-1. Validate the requested length.
-2. Initialize only active elements.
-
-The next two slides show the two required steps before the array is safe to process.
-
-<!-- Slide 26 -->
-
----
-
-## Validate the Requested Length
-
-```{.cpp}
-while (length < 0 || length > CAPACITY)
-{
-    cout << "Enter a length from 0 to " << CAPACITY << ": ";
-    cin >> length;
-}
-```
-
-**Boundary:** valid indexes will be `0` through `length - 1`.
-
-<!-- Slide 27 -->
-
----
-
-## Initialize Only Active Elements
-
-```{.cpp}
-for (int index = 0; index < length; index++)
-{
-    cout << "Sale " << index + 1 << ": ";
-    cin >> sales[index];
-}
-```
-
-The loop follows logical length, not physical capacity.
-
-<!-- Slide 28 -->
-
----
-
-## Display Only Active Elements
-
-```{.cpp}
-for (int index = 0; index < length; index++)
-{
-    cout << sales[index] << '\n';
-}
-```
-
-**Predict:** if `length` is 4, how many values appear when capacity is 100?
-
-<!-- Slide 29 -->
-
----
-
-## Complete Fixed-Capacity Program {.smaller}
+## The Stack Flavor {.smaller}
 
 ```{.cpp}
 #include <iostream>
@@ -165,76 +57,24 @@ int main()
 }
 ```
 
-<!-- Slide 30 -->
+**Predict:** the user enters `12`, then `4`. What happens, and how many scores print?
+
+::: notes
+Answer: 12 fails validation (over capacity), so the program asks again; 4 is accepted, the program reads 4 scores and prints 4 values. The capacity is fixed when the code is written, but the array itself is created when `main` runs; both loops follow the logical length, never the capacity.
+:::
+
+<!-- Slide 25 -->
 
 ---
 
-## Make the Contract Visible
+## Add and Remove at the Logical End {.smaller}
 
+:::: {.columns}
+
+::: {.column width="55%"}
 ```{.cpp}
-void display(const int values[], int length);
-double average(const int values[], int length);
-```
-
-- The array parameter provides access to the storage.
-- `length` identifies the valid range.
-- Capacity is needed only by operations that may add elements.
-
-<!-- Slide 31 -->
-
----
-
-## Compute with Active Elements {.smaller}
-
-```{.cpp}
-#include <iostream>
-using namespace std;
-
-double average(const int values[], int length);
-
-int main()
-{
-    const int CAPACITY = 8;
-    int values[CAPACITY] = {12, 18, 24, 30};
-    int length = 4;
-
-    cout << average(values, length) << '\n';
-    return 0;
-}
-
-double average(const int values[], int length)
-{
-    if (length == 0)
-        return 0.0;
-
-    int total = 0;
-    for (int i = 0; i < length; i++)
-        total += values[i];
-    return static_cast<double>(total) / length;
-}
-```
-
-<!-- Slide 32 -->
-
----
-
-## Change Use, Not Allocation
-
-```{.cpp}
-length = 3;  // Three elements are logically active
-length = 6;  // Six elements are logically active
-```
-
-Changing `length` does not create or destroy array cells. Newly activated cells must receive valid values before use.
-
-<!-- Slide 33 -->
-
----
-
-## Add at the Logical End
-
-```{.cpp}
-bool append(int values[], int& length, int capacity, int value)
+bool append(int values[], int& length,
+            int capacity, int value)
 {
     if (length == capacity)
         return false;
@@ -244,15 +84,9 @@ bool append(int values[], int& length, int capacity, int value)
     return true;
 }
 ```
+:::
 
-**Invariant:** `0 <= length && length <= capacity`.
-
-<!-- Slide 34 -->
-
----
-
-## Remove the Last Element
-
+::: {.column width="45%"}
 ```{.cpp}
 bool removeLast(int& length)
 {
@@ -263,10 +97,14 @@ bool removeLast(int& length)
     return true;
 }
 ```
+:::
 
-The stored bits may remain, but that cell is no longer logically valid.
+::::
 
-<!-- Slide 35 -->
+- **Invariant:** `0 <= length && length <= capacity`.
+- Neither function creates or destroys cells; they change only how many cells count. A removed value's bits may remain, but that cell is no longer valid.
+
+<!-- Slide 26 -->
 
 ---
 
@@ -284,26 +122,17 @@ removeLast(length);
 **Predict:** after both calls, what is `length`, and which indexes are valid?
 
 ::: notes
-[Graphic suggestion: before/after array cells with a bold boundary at length.]
+Answer: `append` stores 12 at index 3 and makes `length` 4; `removeLast` makes it 3 again. Valid indexes are 0 through 2 (4, 7, 9). The 12 is still physically stored at index 3, but it is no longer part of the logical array.
 :::
 
-<!-- Slide 36 -->
+<!-- Slide 27 -->
 
 ---
 
-## The Capacity Wall
+## Summary: The Capacity Wall
 
-- Appending works only while unused physical slots remain.
-- A request beyond capacity cannot be satisfied by changing logical length.
-- Runtime allocation removes the predetermined capacity, but adds ownership duties.
+- Pseudodynamic memory uses fixed capacity with a runtime logical length; every operation keeps `0 <= length <= capacity`.
+- Appending works only while unused slots remain. A request beyond capacity cannot be met by changing the logical length.
+- Next: allocate the array at runtime on the heap, which removes the fixed capacity but adds ownership duties.
 
-<!-- Slide 37 -->
-
----
-
-## Summary
-
-- Pseudodynamic memory uses fixed capacity with a runtime logical length.
-- Every operation preserves `0 <= length <= capacity` and accesses only valid indexes.
-
-<!-- Slide 38 -->
+<!-- Slide 28 -->

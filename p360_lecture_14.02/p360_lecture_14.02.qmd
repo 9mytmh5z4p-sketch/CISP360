@@ -7,6 +7,14 @@
 
 ::: notes
 Recall that an array name becomes a pointer to its first element, that `nullptr` represents a deliberate no-object state, and that pointer parameters let a function reach caller-owned data. This lecture adds dynamic allocation: objects whose lifetime the program controls.
+
+Recall questions (ask before revealing the titles; answers in parentheses):
+
+1. `int values[5]` is passed to `void show(const int* values, int size)`. Why must `size` be passed? (The array decays to a pointer to its first element; the pointer carries no element count.)
+2. `void reset(int* ptr) { ptr = nullptr; }` is called as `reset(original);`. What does `original` hold afterward? (Its old address. The function changed only its local copy of the pointer.)
+3. `findValue` returns `nullptr`. What does that mean, and what must the caller do? (No element matched; check for `nullptr` before dereferencing.)
+
+Question 2 comes back today when a function has to replace the caller's array.
 :::
 
 <!-- Slide 2 -->
@@ -25,29 +33,38 @@ The lecture moves from single heap objects, to fixed-capacity arrays on the stac
 <!-- Slide 3 -->
 
 {{< include topic_1_new_delete.qmd >}}
+{{< include topic_1x_whats_the_output.qmd >}}
 {{< include topic_2_pseudodynamic_memory.qmd >}}
 {{< include topic_3_pseudodynamic_memory_heap.qmd >}}
+{{< include topic_3x_coding_lab.qmd >}}
 {{< include topic_4_dynamic_memory.qmd >}}
 
 # Key Takeaways
 
-- Dynamic allocation separates an object's lifetime from the scope that creates it.
-- Pseudodynamic storage separates fixed capacity from runtime logical length.
-- Heap arrays use `new[]` and the matching `delete[]`; a raw heap array does not track its length or check its bounds.
-- Dynamic memory changes allocation size by allocating, copying, releasing, transferring ownership, and updating length.
+Answer before you leave:
 
-<!-- Slide 81 -->
+1. Where does a pointer variable live, and where does the object it gets from `new` live?
+2. What release must match `new[]`, and what should the pointer hold afterward?
+3. How does the stack flavor of pseudodynamic memory separate capacity from logical length?
+4. In what order does a resize copy, release, transfer, and update length, and why that order?
+
+::: notes
+Give students a minute to write answers, then reveal. 1: the pointer variable is on the stack; the object from `new` is on the heap and has no name. 2: `delete[]`; then set the pointer to `nullptr`. 3: capacity is fixed when the code is written, and the logical length changes at runtime within `0 <= length <= capacity`. 4: copy while both arrays are alive, release the old array, point the owner at the new one, and update `length` last, so no step uses a released array or a wrong boundary.
+:::
+
+<!-- Slide 68 -->
 
 # Next Time
 
+- Practice with real dynamic memory: growing and shrinking arrays
 - Pointer errors, memory leaks, and dangling pointers
 - Smart pointers and ownership
 
-<!-- Slide 82 -->
+<!-- Slide 69 -->
 
 # Appendix
 
-<!-- Slide 83 -->
+<!-- Slide 70 -->
 
 ---
 
@@ -57,7 +74,7 @@ The lecture moves from single heap objects, to fixed-capacity arrays on the stac
 - Preserve one clear owning pointer for each scalar allocation.
 - Place the matching release near the end of the owner's responsibility.
 
-<!-- Slide 84 -->
+<!-- Slide 71 -->
 
 ---
 
@@ -67,7 +84,7 @@ The lecture moves from single heap objects, to fixed-capacity arrays on the stac
 - Forgetting cleanup on an early return
 - Treating the pointer's scope as the allocation's lifetime
 
-<!-- Slide 85 -->
+<!-- Slide 72 -->
 
 ---
 
@@ -84,7 +101,7 @@ delete grade;
 grade = nullptr;
 ```
 
-<!-- Slide 86 -->
+<!-- Slide 73 -->
 
 ---
 
@@ -94,7 +111,7 @@ grade = nullptr;
 2. Allocate one `double`, modify it through its pointer, and release it.
 3. Label the owner and cleanup point in a function-return example.
 
-<!-- Slide 87 -->
+<!-- Slide 74 -->
 
 ---
 
@@ -104,7 +121,7 @@ grade = nullptr;
 - C++ scalar new and delete examples
 - C++ ownership raw pointer examples
 
-<!-- Slide 88 -->
+<!-- Slide 75 -->
 
 ---
 
@@ -113,7 +130,7 @@ grade = nullptr;
 - Why does the pointer's lifetime differ from the allocation's lifetime?
 - Why must one owner be responsible for releasing a scalar allocation?
 
-<!-- Slide 89 -->
+<!-- Slide 76 -->
 
 ---
 
@@ -123,7 +140,7 @@ grade = nullptr;
 - Validate requested length before using it.
 - Pass logical length with the array and capacity to operations that may append.
 
-<!-- Slide 90 -->
+<!-- Slide 77 -->
 
 ---
 
@@ -133,7 +150,7 @@ grade = nullptr;
 - Allowing logical length to exceed capacity
 - Growing logical length without initializing newly active elements
 
-<!-- Slide 91 -->
+<!-- Slide 78 -->
 
 ---
 
@@ -149,7 +166,7 @@ bool contains(const int values[], int length, int target)
 }
 ```
 
-<!-- Slide 92 -->
+<!-- Slide 79 -->
 
 ---
 
@@ -159,7 +176,7 @@ bool contains(const int values[], int length, int target)
 2. Write `removeAt` and shift later elements left.
 3. Trace capacity and logical length after five operations.
 
-<!-- Slide 93 -->
+<!-- Slide 80 -->
 
 ---
 
@@ -170,7 +187,7 @@ bool contains(const int values[], int length, int target)
 - C++ array capacity versus length
 - C++ array append with size variable
 
-<!-- Slide 94 -->
+<!-- Slide 81 -->
 
 ---
 
@@ -180,7 +197,7 @@ bool contains(const int values[], int length, int target)
 - Why can shrinking logical length occur without moving data?
 - When is a fixed maximum an acceptable design constraint?
 
-<!-- Slide 95 -->
+<!-- Slide 82 -->
 
 ---
 
@@ -191,7 +208,7 @@ bool contains(const int values[], int length, int target)
 - Keep length beside the pointer and release ownership on every exit path.
 - Prefer automatic ownership and standard containers in application code.
 
-<!-- Slide 96 -->
+<!-- Slide 83 -->
 
 ---
 
@@ -202,7 +219,7 @@ bool contains(const int values[], int length, int target)
 - Accessing outside `0` through `length - 1`
 - Assuming the pointer knows how many elements were allocated
 
-<!-- Slide 97 -->
+<!-- Slide 84 -->
 
 ---
 
@@ -223,7 +240,7 @@ int* clone(const int source[], int length)
 
 The caller receives ownership of the returned allocation.
 
-<!-- Slide 98 -->
+<!-- Slide 85 -->
 
 ---
 
@@ -231,9 +248,9 @@ The caller receives ownership of the returned allocation.
 
 1. Allocate a heap array using a validated requested length.
 2. Pass a heap array and length to a display function.
-3. Rewrite a raw heap-array program with `unique_ptr<int[]>`.
+3. Change a heap-array program so that a length of 0 allocates nothing.
 
-<!-- Slide 99 -->
+<!-- Slide 86 -->
 
 ---
 
@@ -241,10 +258,10 @@ The caller receives ownership of the returned allocation.
 
 - C++ dynamic array new delete array
 - C++ preserve base pointer delete array
-- C++ unique_ptr array make_unique bounds
+- C++ new zero length array
 - C++ heap array length parameter
 
-<!-- Slide 100 -->
+<!-- Slide 87 -->
 
 ---
 
@@ -254,7 +271,7 @@ The caller receives ownership of the returned allocation.
 - Which responsibilities appear when storage moves from stack to heap?
 - Which responsibilities disappear when raw storage becomes a `vector`?
 
-<!-- Slide 101 -->
+<!-- Slide 88 -->
 
 ---
 
@@ -264,7 +281,7 @@ The caller receives ownership of the returned allocation.
 - Transfer ownership only after the retained values have been copied.
 - Update the stored length after the owning pointer points to the new allocation.
 
-<!-- Slide 102 -->
+<!-- Slide 89 -->
 
 ---
 
@@ -274,7 +291,7 @@ The caller receives ownership of the returned allocation.
 - Deleting the old array before copying retained values
 - Forgetting that repeated one-element growth performs repeated copying
 
-<!-- Slide 103 -->
+<!-- Slide 90 -->
 
 ---
 
@@ -291,7 +308,21 @@ values = temporary;
 length++;
 ```
 
-<!-- Slide 104 -->
+<!-- Slide 91 -->
+
+---
+
+## Dynamic Memory: Complete rdaa.cpp {.smaller}
+
+::: {style="font-size: 75%;"}
+```{.cpp}
+{{< include assets/rdaa.cpp >}}
+```
+:::
+
+The complete file, assembled from the steps in Dynamic Memory.
+
+<!-- Slide 92 -->
 
 ---
 
@@ -301,7 +332,7 @@ length++;
 2. Convert the grow step into an `append` function.
 3. Add a second append and count how many values are copied.
 
-<!-- Slide 105 -->
+<!-- Slide 93 -->
 
 ---
 
@@ -312,7 +343,7 @@ length++;
 - C++ dynamic array allocate copy delete pattern
 - C++ vector versus raw dynamic array
 
-<!-- Slide 106 -->
+<!-- Slide 94 -->
 
 ---
 
@@ -322,4 +353,4 @@ length++;
 - When do two heap arrays exist at the same time?
 - Why is `vector` the normal application-level version of this idea?
 
-<!-- Slide 107 -->
+<!-- Slide 95 -->
