@@ -1,0 +1,133 @@
+<!-- Topic 1x: Coding Lab: Break the Pointers (follows Pointer Errors) -->
+<!-- Slides 36–41 -->
+
+# Coding Lab: Break the Pointers
+
+::: notes
+Slides 36–41
+
+About 25 minutes. Students get working code, `cpp/pointer_errors_lab.cpp`, so all of the time goes to breaking it. Each of the eight changes produces one pointer error from the topic just taught. Have students run the original first, then make one change at a time, write a prediction, compile with -Wall -Wextra, run, and undo. Results on the answer slides were tested with g++ on Linux; Apple clang may word warnings differently, and undefined behavior may look different.
+:::
+
+<!-- Slide 36 -->
+
+## The Working Program {.smaller}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+| Section | What it does |
+|---|---|
+| A | Points `setting` at a stack variable, `target` |
+| B | `makeReading` returns a new heap `int` |
+| C | An owner (`reading`) and an alias share the heap `int`; the owner deletes it once |
+| D | Points `selected` at a variable in an inner block |
+| E | Replaces one heap `int` (`forecast`) with another |
+| F | Allocates and releases one heap `int` per loop pass |
+:::
+
+::: {.column width="42%"}
+Run it first. Expected output:
+
+```text
+Thermostat log
+Target: 70
+Reading: 72
+Reading: 72
+Outside: 55
+Forecast: 68
+New forecast: 74
+Hour 1: 61
+Hour 2: 62
+Hour 3: 63
+```
+:::
+
+::::
+
+::: notes
+The comments in the file mark each section. The original compiles with no warnings and is clean under AddressSanitizer: every allocation is released exactly once.
+:::
+
+<!-- Slide 37 -->
+
+---
+
+## Break It {.smaller}
+
+Make **one** change at a time. Write a **prediction** and **name the pointer error** before you compile with `-Wall -Wextra` and run. Undo the change before the next one.
+
+| # | Section | Change |
+|---|---|---|
+| 1 | A | Change `int* setting = &target;` to `int* setting;` |
+| 2 | B | Replace the body of `makeReading` with `int result = value;` and `return &result;` |
+| 3 | D | Move the `cout << "Outside: "` line below the block's closing `}` |
+| 4 | C | Move `showReading(alias);` below `reading = nullptr;` |
+| 5 | C | Add `delete alias;` right after `delete reading;` |
+| 6 | A | Add `delete setting;` after the `Target` line |
+| 7 | E | Remove the first `delete forecast;` |
+| 8 | F | Remove `delete sample;` |
+
+- For each change: Does it compile, and with what warnings? Does it run? Is the output right? Is the memory handled correctly?
+
+::: notes
+About 15 minutes for the eight changes. The error names to look for are the slide titles from the topic: wild pointer, returning a local address, use after scope, use after delete, aliasing, double deletion, deleting non-dynamic memory, and memory leaks.
+:::
+
+<!-- Slide 38 -->
+
+---
+
+## Break It: Answers to Slide 38, Changes 1–4 {.smaller}
+
+| # | What happened | Pointer error and why |
+|---|---|---|
+| 1 | Warning: `setting` is used uninitialized. Prints a garbage target such as `-1442839568` | **Wild pointer:** `setting` holds an unknown address |
+| 2 | Warning: address of local variable returned. On our machine it prints `No reading` twice | **Returning a local address:** `result` dies when the function returns. g++ replaces the dangling address with null; other compilers may print garbage or crash |
+| 3 | No warning. Prints `Outside: 55`, exactly as before | **Use after scope:** `outside` no longer exists. The right output is luck |
+| 4 | No warning. The second reading prints garbage that changes every run | **Use after delete:** `alias` still holds the released address. Setting `reading` to `nullptr` did not change the alias |
+
+::: notes
+Change 3 is the most dangerous on this slide: the output is correct, so testing alone never finds it. Change 2 shows why compiler warnings matter: the warning names the bug exactly, even though the run looks harmless.
+:::
+
+<!-- Slide 39 -->
+
+---
+
+## Break It: Answers to Slide 38, Changes 5–8 {.smaller}
+
+| # | What happened | Pointer error and why |
+|---|---|---|
+| 5 | Prints both readings, then crashes: `free(): double free detected` | **Double deletion:** one allocation, two `delete`s |
+| 6 | Warning: `delete` called on an unallocated object. Crashes: `free(): invalid pointer` | **Deleting non-dynamic memory:** `target` lives on the stack, not from `new` |
+| 7 | No warning. Output identical to the working program | **Memory leak:** the first forecast's only address was overwritten |
+| 8 | No warning. Output identical to the working program | **Memory leak on a repeated path:** one `int` is leaked per hour |
+
+- **Loud** (a warning or a crash): 1, 2, 5, 6. **Silent:** 3, 4, 7, 8. The silent ones need a tool.
+
+<!-- Slide 40 -->
+
+---
+
+## Catch the Silent Ones {.smaller}
+
+```bash
+g++ -std=c++17 -g -fsanitize=address pointer_errors_lab.cpp
+./a.out
+```
+
+| Change | AddressSanitizer reports |
+|---|---|
+| 3 | `stack-use-after-scope` |
+| 4 | `heap-use-after-free` |
+| 7 and 8 | `LeakSanitizer: detected memory leaks` |
+| Original program | Nothing: clean |
+
+- AddressSanitizer stops the program at the first invalid access and names the line, the error, and where the memory came from.
+
+::: notes
+Instructor demo, about 3 minutes: build the original with the flag (clean), then change 4 (the report names `showReading` and the `delete` that released the memory). `clang++` takes the same flag. On macOS, AddressSanitizer does not detect leaks; use `leaks --atExit -- ./a.out` for changes 7 and 8 instead. Next lecture's smart pointers prevent changes 5, 7, and 8 by making release automatic; a raw alias like change 4 can still dangle.
+:::
+
+<!-- Slide 41 -->

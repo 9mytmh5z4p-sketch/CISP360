@@ -1,0 +1,121 @@
+<!-- Topic 1x: Coding Lab: Rooms as Structures (follows Structures) -->
+<!-- Slides 71–75 -->
+
+# Coding Lab: Rooms as Structures
+
+::: notes
+Slides 71–75
+
+About 35 minutes: build 25, Break It 10. Hand out `cpp/room_struct_lab_starter.cpp`: only `struct Item` and `countVisited` are written, and TODO 1–6 guide the rest. Solution: `cpp/room_struct_lab.cpp`, tested with AddressSanitizer on every move. This is a rehearsal for the final project's rooms and navigation (Tasks 2 and 3) without giving it away: here three rooms are linked by pointers; next lecture's arrays of structures store rooms in an indexed collection.
+:::
+
+<!-- Slide 71 -->
+
+## Build It: Three Connected Rooms {.smaller}
+
+1. **`struct Room`:** `name`, `description`, an `Item`, `bool visited = false`, and `Room* north`, `Room* south`, both defaulting to `nullptr` (no exit)
+2. **`Room makeRoom(string name, string description)`:** declare a `Room`, set two members, return it
+3. **`void connectNorthSouth(Room& lower, Room& upper)`:** point `lower.north` at `upper` and `upper.south` at `lower`
+4. **`void describeRoom(const Room& room)`:** name, description, the item (only if it has a name), and the exits. **`void markVisited(Room& room)`**
+5. **`main`:** build the Gate, Courtyard, and Tower; give two of them items; connect them going north. Then walk with `Room* current = &gate;`:
+    - `n` or `s` follows `current->north` or `current->south`
+    - a `nullptr` exit prints `You can't go that way.`
+    - `q` ends with `You visited X of 3 rooms.`
+
+::: notes
+Watch for: a missing `;` after the structure, passing `markVisited` by value, using `.` instead of `->` with `current`, and forgetting the `nullptr` defaults. All four are on the Break It slide, so let students find them. Recall slides: "Default Values Protect New Records," "Passing by `const` Reference," "Modifying through a Reference," and "Pointers to Structures."
+:::
+
+<!-- Slide 72 -->
+
+---
+
+## Sample Run {.smaller}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+```text
+Welcome to the Old Keep.
+
+== Gate ==
+Iron bars rise over a muddy path.
+Exits: north
+Move (n, s, q): n
+
+== Courtyard ==
+Weeds push through cracked stones.
+You see: brass key (10 points)
+Exits: north south
+Move (n, s, q): n
+```
+:::
+
+::: {.column width="50%"}
+```text
+== Tower ==
+Wind whistles through an empty window.
+You see: lantern (5 points)
+Exits: south
+Move (n, s, q): n
+You can't go that way.
+Move (n, s, q): s
+
+== Courtyard ==
+Weeds push through cracked stones.
+You see: brass key (10 points)
+Exits: north south
+Move (n, s, q): q
+You visited 3 of 3 rooms.
+```
+:::
+
+::::
+
+::: notes
+The solution's complete output for the inputs n, n, n, s, q, with the typed input shown after each prompt.
+:::
+
+<!-- Slide 73 -->
+
+---
+
+## Break It {.smaller}
+
+Make **one** change at a time. **Predict** what will happen, then compile with `-Wall -Wextra` and run with the moves n, n, n, s, q. Undo the change before the next one.
+
+| # | Change |
+|---|---|
+| 1 | Delete the `;` after the closing `}` of `struct Room` |
+| 2 | Change `markVisited` (prototype and definition) to take `Room room` instead of `Room& room` |
+| 3 | Swap the two arguments in the Courtyard's `makeRoom` call |
+| 4 | In `main`, change `current->north` to `current.north` |
+| 5 | In `struct Room`, change `Room* north = nullptr;` to `Room* north;` |
+
+- For each change: Does it compile, and what does the message say? Does it run? Is the output right?
+
+::: notes
+About 10 minutes. Results on the next slide were tested with g++ on Linux; Apple clang words its messages differently (for change 1 it says "expected ';' after struct" directly).
+:::
+
+<!-- Slide 74 -->
+
+---
+
+## Break It: Answers to Slide 74 {.smaller}
+
+| # | What happened | Why |
+|---|---|---|
+| 1 | Compile error, but g++ reports `expected initializer before 'makeRoom'`: a line **after** the real mistake | A structure definition ends with `;`. The compiler only notices when the next declaration makes no sense, so check the line above the first error |
+| 2 | Compiles with no warning; prints `You visited 0 of 3 rooms.` | Pass by value marks a copy, and the copy is destroyed when the function returns |
+| 3 | Compiles; the Courtyard's heading shows its description | Both parameters are `string`, so the compiler cannot tell them apart. Argument order is part of the contract |
+| 4 | Compile error: `current` is of pointer type `Room*` (maybe you meant to use `->`?) | `current->north` means `(*current).north` |
+| 5 | Compiles with no warning. The Tower lists `Exits: north south`, and moving north again crashes (segmentation fault) | `Room room;` in `makeRoom` leaves `north` uninitialized: a **wild pointer** (15.01). Default member values protect every new record |
+
+- Loud: 1 and 4 (compile errors). Silent: 2, 3, and 5, and change 5's crash happens far from its cause
+
+::: notes
+Debrief 5 first: it ties structures back to last lecture's pointer errors and shows why `= nullptr` defaults matter. Change 1 teaches a lasting habit: when an error makes no sense, look at the line before it.
+:::
+
+<!-- Slide 75 -->

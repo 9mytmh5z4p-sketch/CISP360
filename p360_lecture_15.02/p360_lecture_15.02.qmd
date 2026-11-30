@@ -1,57 +1,118 @@
 # Last Time
 
 ::: {.incremental}
++ **Coding Lab: A Real Dynamic Array**
 + **Pointer Errors, Memory Leaks, and Dangling Pointers**
-+ **Smart Pointers**
 :::
 
 ::: notes
-Recall how raw pointers fail (leaks, dangling pointers, double deletes) and how `unique_ptr` and `shared_ptr` make ownership and cleanup automatic.
-:::
-
-<!-- Slide 1 -->
-
-# Today's Agenda
-
-- Structures
-- Arrays of Structures
-- Abstract Data Types — Part 1
-
-::: notes
-
+Recall the dynamic array students built by hand, and how raw pointers fail: leaks, dangling pointers, double deletes. Today opens with smart pointers, which make that cleanup automatic, before moving on to structures.
 :::
 
 <!-- Slide 2 -->
 
-{{< include topic_1_structures.qmd >}}
-{{< include topic_2_arrays_of_structures.qmd >}}
-{{< include topic_4_abstract_data_types.qmd >}}
+# Today's Agenda
 
----
+- Smart Pointers
+- Structures
+
+::: notes
+
+:::
+
+<!-- Slide 3 -->
+
+{{< include topic_0_smart_pointers.qmd >}}
+{{< include topic_1_structures.qmd >}}
+{{< include topic_1x_coding_lab.qmd >}}
 
 # Key Takeaways
 
+- `unique_ptr` makes single ownership automatic; shared ownership requires deliberate use of `shared_ptr` and `weak_ptr`.
+- `unique_ptr<Type[]>` manages a heap array's lifetime; `vector` is normally the safer resizable sequence.
 - Structures define complete record types from related members.
-- Arrays of structures keep each record intact through searching, sorting, storage, and resizing.
-- An ADT is defined by values, operations, and contracts rather than one representation.
+- A structure's members are reached with `.` on a variable and `->` on a pointer; default member values protect every new record.
 
-<!-- Slide 101 -->
-
----
+<!-- Slide 76 -->
 
 # Next Time
 
-- Abstract Data Types — Part 2
-- Object-Oriented Programming
-- Introduction to Classes
+- Arrays of Structures
+- Abstract Data Types — Part 1
+- Object-Oriented Programming and Introduction to Classes
 
-<!-- Slide 102 -->
-
----
+<!-- Slide 77 -->
 
 # Appendix
 
-<!-- Slide 103 -->
+<!-- Slide 78 -->
+
+---
+
+## Smart Pointers: Good Practices
+
+- Prefer `make_unique` and single ownership by default.
+- Transfer `unique_ptr` ownership explicitly with `move`.
+- Use `shared_ptr` only when multiple owners are part of the design.
+
+<!-- Slide 79 -->
+
+---
+
+## Smart Pointers: Common Mistakes
+
+- Dereferencing an empty or moved-from smart pointer
+- Copying a `unique_ptr` instead of transferring it with `move`
+- Using `release()` without immediately establishing a new owner
+
+<!-- Slide 80 -->
+
+---
+
+## Smart Pointers: More Examples
+
+```{.cpp}
+unique_ptr<int> first = make_unique<int>(10);
+unique_ptr<int> second = make_unique<int>(20);
+
+second = move(first);
+
+cout << *second << "\n";
+cout << boolalpha << static_cast<bool>(first) << "\n";
+```
+
+<!-- Slide 81 -->
+
+---
+
+## Smart Pointers: Practice Problems
+
+1. Rewrite a raw scalar allocation using `make_unique`.
+2. Trace two `shared_ptr` copies and record the count after each scope ends.
+3. Choose an ownership type for three short program designs.
+
+<!-- Slide 82 -->
+
+---
+
+## Smart Pointers: AI Search Terms
+
+- C++ RAII unique_ptr ownership
+- C++ move unique_ptr function parameter
+- C++ shared_ptr reference count weak_ptr cycle
+- C++ smart pointer custom deleter
+
+<!-- Slide 83 -->
+
+---
+
+## Smart Pointers: Questions for Reflection
+
+- What guarantee does `unique_ptr` add that a raw pointer lacks?
+- When is shared ownership genuinely necessary?
+- Why must `weak_ptr` be locked before access?
+
+<!-- Slide 84 -->
 
 ---
 
@@ -62,7 +123,7 @@ Recall how raw pointers fail (leaks, dangling pointers, double deletes) and how 
 - Use default member initializers for safe starting values.
 - Pass read-only records by `const` reference.
 
-<!-- Slide 104 -->
+<!-- Slide 85 -->
 
 ---
 
@@ -73,7 +134,7 @@ Recall how raw pointers fail (leaks, dangling pointers, double deletes) and how 
 - Assuming aggregate values map by name rather than declaration order
 - Passing a large read-only record by value accidentally
 
-<!-- Slide 105 -->
+<!-- Slide 86 -->
 
 ---
 
@@ -85,7 +146,7 @@ struct Date { int month = 1; int day = 1; int year = 2000; };
 struct Book { string title; string author; double price = 0.0; };
 ```
 
-<!-- Slide 106 -->
+<!-- Slide 87 -->
 
 ---
 
@@ -96,7 +157,7 @@ struct Book { string title; string author; double price = 0.0; };
 3. Add a nested `Date` member representing the last restock date.
 4. Compare the sizes of two equivalent structures with different member orders.
 
-<!-- Slide 107 -->
+<!-- Slide 88 -->
 
 ---
 
@@ -108,7 +169,7 @@ struct Book { string title; string author; double price = 0.0; };
 - C++ pointer to struct arrow operator
 - C++ pass struct by const reference
 
-<!-- Slide 108 -->
+<!-- Slide 89 -->
 
 ---
 
@@ -118,144 +179,4 @@ struct Book { string title; string author; double price = 0.0; };
 - Which members determine whether two records represent the same entity?
 - Why can member order affect both initialization and memory layout?
 
-<!-- Slide 109 -->
-
----
-
-## Arrays of Structures: Good Practices
-
-- Keep capacity and logical size as separate values.
-- Search by stable identifiers rather than display names.
-- Swap or shift complete records instead of coordinating individual members.
-- Use `const Employee&` in range-based loops that only read.
-
-<!-- Slide 110 -->
-
----
-
-## Arrays of Structures: Common Mistakes
-
-- Writing `staff.name[i]` instead of `staff[i].name`
-- Traversing to capacity when only `count` records are valid
-- Tracking a maximum value but losing the record index
-- Updating `count` before confirming an append or removal succeeded
-
-<!-- Slide 111 -->
-
----
-
-## Arrays of Structures: More Examples
-
-```cpp
-struct City {
-    string name;
-    int population;
-};
-
-City cities[] {
-    {"Sacramento", 526384},
-    {"Roseville", 154817}
-};
-```
-
-<!-- Slide 112 -->
-
----
-
-## Arrays of Structures: Practice Problems
-
-1. Find the least expensive product in an inventory array.
-2. Sort students by grade while keeping names attached.
-3. Remove a record by ID while preserving a packed valid range.
-4. Resize a dynamic array of records and append one new record.
-
-<!-- Slide 113 -->
-
----
-
-## Arrays of Structures: AI Search Terms
-
-- C++ array of structs
-- C++ search array of records
-- C++ sort structs by member
-- C++ logical size versus capacity
-- C++ range for const reference struct
-
-<!-- Slide 114 -->
-
----
-
-## Arrays of Structures: Questions for Reflection
-
-- Why is an index often more useful than a copied search result?
-- What invariant does a packed pseudodynamic record array maintain?
-- When would `vector<Employee>` be preferable to a dynamic array?
-
-<!-- Slide 115 -->
-
----
-
-## Abstract Data Types — Part 1: Good Practices
-
-- Define the values and operations before choosing representation.
-- State invariants and failure behavior explicitly.
-- Keep client code dependent on operations rather than members.
-- Treat representation choices as replaceable decisions.
-
-<!-- Slide 116 -->
-
----
-
-## Abstract Data Types — Part 1: Common Mistakes
-
-- Treating ADT as another name for `class`
-- Confusing a data structure with the behavior it implements
-- Omitting failure behavior from an operation’s contract
-- Calling members private without identifying the invariant being protected
-
-<!-- Slide 117 -->
-
----
-
-## Abstract Data Types — Part 1: More Examples
-
-| ADT | Possible Operations | Possible Representation |
-|---|---|---|
-| Queue | enqueue, dequeue, front | Array or vector |
-| Set | insert, erase, contains | Array or tree |
-| Date | advance, compare, format | Three integers or day count |
-
-<!-- Slide 118 -->
-
----
-
-## Abstract Data Types — Part 1: Practice Problems
-
-1. Specify the values and operations of a `BankAccount` ADT.
-2. State an invariant for a bounded stack.
-3. Write preconditions and postconditions for `withdraw`.
-4. Propose two representations for a date and compare their tradeoffs.
-
-<!-- Slide 119 -->
-
----
-
-## Abstract Data Types — Part 1: AI Search Terms
-
-- abstract data type values operations
-- ADT versus data structure
-- representation invariant programming
-- precondition postcondition contract
-- abstraction versus encapsulation
-
-<!-- Slide 120 -->
-
----
-
-## Abstract Data Types — Part 1: Questions for Reflection
-
-- What should clients know about a type, and what should remain replaceable?
-- Why does observable behavior matter more than source-code secrecy?
-- Which limitation of public structures will classes address next?
-
-<!-- Slide 121 -->
+<!-- Slide 90 -->

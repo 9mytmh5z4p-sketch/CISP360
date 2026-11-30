@@ -1,8 +1,8 @@
 <!-- Topic 1: Pointer Errors, Memory Leaks, and Dangling Pointers -->
-<!-- Slides 4–28 -->
+<!-- Slides 11–35 -->
 
 # Pointer Errors, Memory Leaks, and Dangling Pointers
-<!-- Slide 4 -->
+<!-- Slide 11 -->
 
 ## What Happens When the Pointer Outlives Its Target? {.smaller}
 
@@ -10,11 +10,11 @@
 + The address looks ordinary, but dereferencing it is no longer valid.
 
 ::: notes
-Slides 4–28
+Slides 11–35
 [Graphic suggestion: a pointer arrow ending at a faded, crossed-out object.]
 :::
 
-<!-- Slide 5 -->
+<!-- Slide 12 -->
 
 ---
 
@@ -27,7 +27,7 @@ Slides 4–28
 | Ownership | Who must release the allocation? |
 | Deallocation | Is the release operation valid and correctly matched? |
 
-<!-- Slide 6 -->
+<!-- Slide 13 -->
 
 ---
 
@@ -40,7 +40,7 @@ Slides 4–28
 [Graphic suggestion: side-by-side panels—an unreachable live block and an arrow aimed at a dead block.]
 :::
 
-<!-- Slide 7 -->
+<!-- Slide 14 -->
 
 ---
 
@@ -50,7 +50,7 @@ Slides 4–28
 + A broken program may crash, print plausible output, or appear to work.
 + Successful output does not prove that the access was valid.
 
-<!-- Slide 8 -->
+<!-- Slide 15 -->
 
 ---
 
@@ -60,7 +60,7 @@ Slides 4–28
 2. Is the pointed-to object still alive?
 3. Does the pointer refer to the object the program intends to access?
 
-<!-- Slide 9 -->
+<!-- Slide 16 -->
 
 ---
 
@@ -82,7 +82,7 @@ Pause before revealing the final comment. Ask which of the three dereference che
 [Graphic suggestion: score containing question marks instead of a known address.]
 :::
 
-<!-- Slide 10 -->
+<!-- Slide 17 -->
 
 ---
 
@@ -99,7 +99,7 @@ if (score != nullptr) {
 + `nullptr` represents a deliberate no-object state.
 + It must be checked before dereferencing.
 
-<!-- Slide 11 -->
+<!-- Slide 18 -->
 
 ---
 
@@ -123,7 +123,7 @@ int* makeScore() {
 } // localScore dies here
 ```
 
-<!-- Slide 12 -->
+<!-- Slide 19 -->
 
 ---
 
@@ -144,7 +144,7 @@ cout << *selected << "\n"; // undefined behavior
 [Graphic suggestion: nested scope box disappearing while selected retains its address.]
 :::
 
-<!-- Slide 13 -->
+<!-- Slide 20 -->
 
 ---
 
@@ -161,7 +161,7 @@ score = nullptr;
 
 + `delete` invalidates access through every pointer to that allocation.
 
-<!-- Slide 14 -->
+<!-- Slide 21 -->
 
 ---
 
@@ -181,7 +181,7 @@ cout << *alias << "\n"; // alias still dangles
 [Graphic suggestion: owner and alias both point to one allocation; delete crosses out the allocation, then owner becomes null while alias remains.]
 :::
 
-<!-- Slide 15 -->
+<!-- Slide 22 -->
 
 ---
 
@@ -191,7 +191,7 @@ cout << *alias << "\n"; // alias still dangles
 + Other aliases are not changed automatically.
 + The real requirement is that no pointer access an object after its lifetime ends.
 
-<!-- Slide 16 -->
+<!-- Slide 23 -->
 
 ---
 
@@ -206,7 +206,7 @@ delete score; // undefined behavior
 
 + One allocation must be released exactly once.
 
-<!-- Slide 17 -->
+<!-- Slide 24 -->
 
 ---
 
@@ -225,7 +225,7 @@ delete pointer; // score was not created by new
 [Graphic suggestion: stack object labeled automatic contrasted with heap object labeled dynamic.]
 :::
 
-<!-- Slide 18 -->
+<!-- Slide 25 -->
 
 ---
 
@@ -239,7 +239,7 @@ delete pointer; // score was not created by new
 [Graphic suggestion: a live heap block with no incoming arrows.]
 :::
 
-<!-- Slide 19 -->
+<!-- Slide 26 -->
 
 ---
 
@@ -258,7 +258,7 @@ score = nullptr;
 Pause before revealing the comment. Ask which allocation remains reachable.
 :::
 
-<!-- Slide 20 -->
+<!-- Slide 27 -->
 
 ---
 
@@ -274,7 +274,7 @@ for (int i = 0; i < 1000; i++) {
 
 + Small leaks become large when placed on repeated paths.
 
-<!-- Slide 21 -->
+<!-- Slide 28 -->
 
 ---
 
@@ -293,7 +293,7 @@ score = nullptr;
 
 + Every exit path must preserve the cleanup contract.
 
-<!-- Slide 22 -->
+<!-- Slide 29 -->
 
 ---
 
@@ -314,7 +314,7 @@ score = nullptr;
 
 + Manual ownership duplicates cleanup across control paths.
 
-<!-- Slide 23 -->
+<!-- Slide 30 -->
 
 ---
 
@@ -335,13 +335,13 @@ return result;
 ```
 
 + One release point covers every path, which makes manual ownership easier to audit.
-+ Smart pointers, next topic, remove the need to write this release at all.
++ Smart pointers, next lecture, remove the need to write this release at all.
 
 ::: notes
 Moved here from 14.02. Contrast with the previous slide: instead of repeating `delete` on each exit, every path falls through to a single cleanup and a single `return`.
 :::
 
-<!-- Slide 24 -->
+<!-- Slide 31 -->
 
 ---
 
@@ -353,7 +353,7 @@ Moved here from 14.02. Contrast with the previous slide: instead of repeating `d
 | Borrower | Uses the object only while it remains alive |
 | Alias | Never assumes ownership merely because it has the address |
 
-<!-- Slide 25 -->
+<!-- Slide 32 -->
 
 ---
 
@@ -376,7 +376,7 @@ int main() {
 }
 ```
 
-<!-- Slide 26 -->
+<!-- Slide 33 -->
 
 ---
 
@@ -387,7 +387,7 @@ int main() {
 + Keep ownership unambiguous and distinguish owners from observers.
 + Match each allocation with exactly one correct release.
 
-<!-- Slide 27 -->
+<!-- Slide 34 -->
 
 ---
 
@@ -397,4 +397,4 @@ int main() {
 + Leaks lose access to live storage; dangling pointers retain access to dead storage.
 + Manual ownership makes every control path responsible for correct cleanup.
 
-<!-- Slide 28 -->
+<!-- Slide 35 -->

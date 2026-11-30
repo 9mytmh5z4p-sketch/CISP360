@@ -17,6 +17,8 @@ Updated Nov 27, 2026. These notes replace the earlier ones, which described an o
 
 Open 15.01 with hands-on practice before the pointer-errors topic. Students already know the copy, release, transfer, update-length order and `int*&`; 15.01 should make them do it.
 
+Status (Nov 30, 2026): steps 1 and 2 are built as `topic_0x_coding_lab.qmd` (slides 4–10), "Coding Lab: A Real Dynamic Array": a warm-up drawing of the grow step, a menu that adds to the end, adds to the front, and removes the last element, and a five-change Break It. Smart Pointers moved to 15.02 to make room. Starter `cpp/dynamic_array_menu_starter.cpp`, solution `cpp/dynamic_array_menu.cpp`. `resize_grow.svg` and `resize_shrink.svg` are copied into this lecture's `images/`. Steps 3–6 are not built yet.
+
 Suggested sequence:
 
 1. Warm-up retrieval: draw the three states of a grow step (the `resize_grow.svg` picture from 14.02) from memory.

@@ -1,0 +1,162 @@
+<!-- Topic 0x: Coding Lab: A Real Dynamic Array (opening practice) -->
+<!-- Slides 4–10 -->
+
+# Coding Lab: A Real Dynamic Array
+
+::: notes
+Slides 4–10
+
+Opening practice, about 40 minutes: warm-up 3, build 25, Break It 10. 14.02 traced growing and shrinking one element at a time; today students write it. Hand out `cpp/dynamic_array_menu_starter.cpp`: only `getChoice` and `getScore` (input validation) are written, and it compiles cleanly as handed out. Students write the menu and five functions, guided by TODO 1–4. Solution: `cpp/dynamic_array_menu.cpp`, tested with AddressSanitizer on every menu path (no leaks or invalid accesses).
+:::
+
+<!-- Slide 4 -->
+
+## Warm-Up: Draw the Grow Step
+
+Without looking at your notes, draw what happens when a one-element array `[10]` grows to `[10, 20]`:
+
+- What do `values`, `temporary`, and `length` hold after each step?
+- In what order do copy, release, transfer, and update length happen?
+
+::: {.fragment}
+![](images/resize_grow.svg){fig-align="center" style="height: 330px; width: auto;"}
+:::
+
+::: notes
+Two minutes of drawing, then reveal. This is retrieval of 14.02's "Picture the Grow Step." Ask what would go wrong if `length++` came before the copy loop; that is Break It change 3.
+:::
+
+<!-- Slide 5 -->
+
+---
+
+## Build It: Add to End, Add to Front, Remove {.smaller}
+
+Start from `dynamic_array_menu_starter.cpp`. `getChoice` and `getScore` are written for you. You write:
+
+1. **`main`:** start with `int* scores = nullptr;` and `int length = 0;`. Use a `do-while` menu with a `switch`: **1** add to end, **2** add to front, **3** remove last, **4** quit. Release the array before the program ends.
+2. **`displayMenu`** and **`display(const int* values, int length)`**
+3. **`append(int*& values, int& length, int value)`:** the new value goes in the last slot
+4. **`addFront(int*& values, int& length, int value)`:** the new value goes in slot 0, and every old element moves right one slot
+5. **`removeLast(int*& values, int& length)`:** return `false` when empty; removing the only element leaves `values` as `nullptr`
+
+Every array function follows one order: **allocate, copy, release (`delete[]`), transfer, update `length` last.**
+
+::: notes
+`addFront` is the one function 14.02 never showed, so it is where students have to think. The only difference from `append` is where things go: `temporary[0] = value`, then `temporary[i + 1] = values[i]`. Watch for: `int*` instead of `int*&` (recall 14.02's "Pass the Pointer by Value"), `delete` instead of `delete[]`, deleting before copying, and `new int[0]` instead of `nullptr` when the last element is removed.
+:::
+
+<!-- Slide 6 -->
+
+---
+
+## Sample Run {.smaller}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+```text
+Welcome to the Dynamic Score Keeper.
+
+1) Add to end   2) Add to front   3) Remove last   4) Quit
+Choice: 1
+Score to add: 88
+Scores (1): 88
+
+1) Add to end   2) Add to front   3) Remove last   4) Quit
+Choice: 2
+Score to add: 92
+Scores (2): 92 88
+
+1) Add to end   2) Add to front   3) Remove last   4) Quit
+Choice: 3
+Scores (1): 92
+```
+:::
+
+::: {.column width="50%"}
+```text
+1) Add to end   2) Add to front   3) Remove last   4) Quit
+Choice: 3
+Scores (0):
+
+1) Add to end   2) Add to front   3) Remove last   4) Quit
+Choice: 3
+Nothing to remove: the array is empty.
+
+1) Add to end   2) Add to front   3) Remove last   4) Quit
+Choice: 4
+Goodbye.
+```
+:::
+
+::::
+
+::: notes
+This is the solution's complete output for the inputs 1, 88, 2, 92, 3, 3, 3, 4, with the typed input shown after each prompt. Students' greeting and wording may differ; the menu, the order of the scores, and the lengths should match.
+:::
+
+<!-- Slide 7 -->
+
+---
+
+## Test Your Array {.smaller}
+
+| Test | Expected result |
+|---|---|
+| Remove before adding anything | "Nothing to remove" message; no crash |
+| Add three scores to the end | Length shows 1, 2, 3, and every earlier score is still there |
+| Add two scores to the front | The newest score appears first; earlier scores shift right |
+| Remove until empty, then remove again | `Scores (0):`, then the "Nothing to remove" message |
+| Add (to either end) after the array was emptied | Works: both functions start from `nullptr` |
+| Quit while scores remain | The last `delete[]` releases the array: no leak |
+
+- Every test passes only if the copy, release, transfer, update-length order is right in all three functions
+
+::: notes
+Run the tests in order and have students call out which one fails, if any. "Add after the array was emptied" catches a broken `nullptr` state in `removeLast`. Input validation is already in the starter, so bad menu input is not on this list.
+:::
+
+<!-- Slide 8 -->
+
+---
+
+## Break It {.smaller}
+
+Make **one** change at a time to your working program. **Predict** what will happen, then compile and run with this input: add 88 to the end, add 92 to the front, add 75 to the end, remove last, quit. Undo the change before the next one.
+
+| # | Change |
+|---|---|
+| 1 | In `append`'s prototype and definition, change `int*& values` to `int* values` |
+| 2 | In `append`, move `delete[] values;` above the copy loop |
+| 3 | In `append`, move `length++;` to just after the `new` |
+| 4 | In `addFront`, copy into `temporary[i]` instead of `temporary[i + 1]` |
+| 5 | Remove the `delete[] scores;` line at the end of `main` |
+
+- For each change: Does it compile? Does it run? Is the output right? Is the memory handled correctly?
+
+::: notes
+About 10 minutes. Ask for written predictions before anyone compiles. Results on the next slide were tested with g++ -Wall -Wextra on Linux; garbage values differ from run to run and machine to machine.
+:::
+
+<!-- Slide 9 -->
+
+---
+
+## Break It: Answers to Slide 9 {.smaller}
+
+| # | What happened | Why |
+|---|---|---|
+| 1 | Compiles; crashes (segmentation fault) at the first display | `scores` in `main` stays `nullptr` while `length` becomes 1; the new array is lost |
+| 2 | Compiles; earlier scores turn to garbage, such as `-967355525 11 75` | It copies from an array that was already released: use after free |
+| 3 | Compiles; crashes on the very first add | The copy loop runs one step too far; here it reads through `nullptr`, and with an existing array it would read past the end |
+| 4 | Compiles; prints `88 0` instead of `92 88` | The copy overwrites the new front value, and slot 1 is never set |
+| 5 | Compiles and runs normally | The last array is never released: a **memory leak** that only a tool such as AddressSanitizer reveals |
+
+- Changes 1 and 3 are loud. Changes 2, 4, and 5 are silent, and they are exactly the pointer errors in the next topic.
+
+::: notes
+Debrief in this order: 5 (leak), 2 (dangling pointer, use after free), 1 (pass by value; recall 14.02), 4 (logic error), 3. The next topic names these failures: change 2 is a dangling pointer, change 5 is a leak. Change 1 is loud only because `scores` starts as `nullptr`; with an existing array, the caller would keep using freed memory silently.
+:::
+
+<!-- Slide 10 -->

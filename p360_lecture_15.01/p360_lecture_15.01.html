@@ -215,7 +215,7 @@ Dr.&nbsp;Caleb Fowler
 <li class="fragment"><strong>Dynamic Memory</strong></li>
 </ul>
 <aside class="notes">
-<p>Recall single heap allocations, fixed-capacity arrays on the stack and heap, and resizing by allocate, copy, release, and transfer. Every one of them depends on releasing memory correctly. This lecture shows what goes wrong and how smart pointers make cleanup automatic.</p>
+<p>Recall single heap allocations, fixed-capacity arrays on the stack and heap, and resizing by allocate, copy, release, and transfer. Every one of them depends on releasing memory correctly. This lecture practices that by hand, then shows what goes wrong when a step is missed.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -234,10 +234,9 @@ Dr.&nbsp;Caleb Fowler
 <h1>Today’s Agenda</h1>
 <ul>
 <li>Pointer Errors, Memory Leaks, and Dangling Pointers</li>
-<li>Smart Pointers</li>
 </ul>
 <aside class="notes">
-<p>The lecture moves from the ways raw pointers fail to the smart pointers that prevent those failures.</p>
+<p>The lecture opens with hands-on practice building a real dynamic array, then turns to the ways raw pointers fail. Smart pointers, which prevent those failures, come next lecture.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -250,23 +249,45 @@ Dr.&nbsp;Caleb Fowler
           display:block!important;
       }</style></aside>
 <!-- Slide 3 -->
-<!-- Topic 1: Pointer Errors, Memory Leaks, and Dangling Pointers -->
-<!-- Slides 4–27 -->
+<!-- Topic 0x: Coding Lab: A Real Dynamic Array (opening practice) -->
+<!-- Slides 4–10 -->
 </section>
 
 <section>
-<section id="pointer-errors-memory-leaks-and-dangling-pointers" class="title-slide slide level1 center">
-<h1>Pointer Errors, Memory Leaks, and Dangling Pointers</h1>
+<section id="coding-lab-a-real-dynamic-array" class="title-slide slide level1 center">
+<h1>Coding Lab: A Real Dynamic Array</h1>
+<aside class="notes">
+<p>Slides 4–10</p>
+<p>Opening practice, about 40 minutes: warm-up 3, build 25, Break It 10. 14.02 traced growing and shrinking one element at a time; today students write it. Hand out <code>cpp/dynamic_array_menu_starter.cpp</code>: only <code>getChoice</code> and <code>getScore</code> (input validation) are written, and it compiles cleanly as handed out. Students write the menu and five functions, guided by TODO 1–4. Solution: <code>cpp/dynamic_array_menu.cpp</code>, tested with AddressSanitizer on every menu path (no leaks or invalid accesses).</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 4 -->
 </section>
-<section id="what-happens-when-the-pointer-outlives-its-target" class="slide level2 smaller">
-<h2>What Happens When the Pointer Outlives Its Target?</h2>
+<section id="warm-up-draw-the-grow-step" class="slide level2">
+<h2>Warm-Up: Draw the Grow Step</h2>
+<p>Without looking at your notes, draw what happens when a one-element array <code>[10]</code> grows to <code>[10, 20]</code>:</p>
 <ul>
-<li>A pointer can retain an address after the object at that address is gone.</li>
-<li>The address looks ordinary, but dereferencing it is no longer valid.</li>
+<li>What do <code>values</code>, <code>temporary</code>, and <code>length</code> hold after each step?</li>
+<li>In what order do copy, release, transfer, and update length happen?</li>
 </ul>
+<div class="fragment">
+<div class="quarto-figure quarto-figure-center">
+<figure>
+<p><img data-src="images/resize_grow.svg" class="quarto-figure quarto-figure-center" style="height: 330px; width: auto;"></p>
+</figure>
+</div>
+</div>
 <aside class="notes">
-<p>Slides 4–27 [Graphic suggestion: a pointer arrow ending at a faded, crossed-out object.]</p>
+<p>Two minutes of drawing, then reveal. This is retrieval of 14.02’s “Picture the Grow Step.” Ask what would go wrong if <code>length++</code> came before the copy loop; that is Break It change 3.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -279,6 +300,281 @@ Dr.&nbsp;Caleb Fowler
           display:block!important;
       }</style></aside>
 <!-- Slide 5 -->
+</section>
+<section id="build-it-add-to-end-add-to-front-remove" class="slide level2 smaller">
+<h2>Build It: Add to End, Add to Front, Remove</h2>
+<p>Start from <code>dynamic_array_menu_starter.cpp</code>. <code>getChoice</code> and <code>getScore</code> are written for you. You write:</p>
+<ol type="1">
+<li><strong><code>main</code>:</strong> start with <code>int* scores = nullptr;</code> and <code>int length = 0;</code>. Use a <code>do-while</code> menu with a <code>switch</code>: <strong>1</strong> add to end, <strong>2</strong> add to front, <strong>3</strong> remove last, <strong>4</strong> quit. Release the array before the program ends.</li>
+<li><strong><code>displayMenu</code></strong> and <strong><code>display(const int* values, int length)</code></strong></li>
+<li><strong><code>append(int*&amp; values, int&amp; length, int value)</code>:</strong> the new value goes in the last slot</li>
+<li><strong><code>addFront(int*&amp; values, int&amp; length, int value)</code>:</strong> the new value goes in slot 0, and every old element moves right one slot</li>
+<li><strong><code>removeLast(int*&amp; values, int&amp; length)</code>:</strong> return <code>false</code> when empty; removing the only element leaves <code>values</code> as <code>nullptr</code></li>
+</ol>
+<p>Every array function follows one order: <strong>allocate, copy, release (<code>delete[]</code>), transfer, update <code>length</code> last.</strong></p>
+<aside class="notes">
+<p><code>addFront</code> is the one function 14.02 never showed, so it is where students have to think. The only difference from <code>append</code> is where things go: <code>temporary[0] = value</code>, then <code>temporary[i + 1] = values[i]</code>. Watch for: <code>int*</code> instead of <code>int*&amp;</code> (recall 14.02’s “Pass the Pointer by Value”), <code>delete</code> instead of <code>delete[]</code>, deleting before copying, and <code>new int[0]</code> instead of <code>nullptr</code> when the last element is removed.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 6 -->
+</section>
+<section id="sample-run" class="slide level2 smaller">
+<h2>Sample Run</h2>
+<div class="columns">
+<div class="column" style="width:50%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource text number-lines code-with-copy"><code class="sourceCode"><span id="cb1-1"><a href=""></a>Welcome to the Dynamic Score Keeper.</span>
+<span id="cb1-2"><a href=""></a></span>
+<span id="cb1-3"><a href=""></a>1) Add to end   2) Add to front   3) Remove last   4) Quit</span>
+<span id="cb1-4"><a href=""></a>Choice: 1</span>
+<span id="cb1-5"><a href=""></a>Score to add: 88</span>
+<span id="cb1-6"><a href=""></a>Scores (1): 88</span>
+<span id="cb1-7"><a href=""></a></span>
+<span id="cb1-8"><a href=""></a>1) Add to end   2) Add to front   3) Remove last   4) Quit</span>
+<span id="cb1-9"><a href=""></a>Choice: 2</span>
+<span id="cb1-10"><a href=""></a>Score to add: 92</span>
+<span id="cb1-11"><a href=""></a>Scores (2): 92 88</span>
+<span id="cb1-12"><a href=""></a></span>
+<span id="cb1-13"><a href=""></a>1) Add to end   2) Add to front   3) Remove last   4) Quit</span>
+<span id="cb1-14"><a href=""></a>Choice: 3</span>
+<span id="cb1-15"><a href=""></a>Scores (1): 92</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div><div class="column" style="width:50%;">
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource text number-lines code-with-copy"><code class="sourceCode"><span id="cb2-1"><a href=""></a>1) Add to end   2) Add to front   3) Remove last   4) Quit</span>
+<span id="cb2-2"><a href=""></a>Choice: 3</span>
+<span id="cb2-3"><a href=""></a>Scores (0):</span>
+<span id="cb2-4"><a href=""></a></span>
+<span id="cb2-5"><a href=""></a>1) Add to end   2) Add to front   3) Remove last   4) Quit</span>
+<span id="cb2-6"><a href=""></a>Choice: 3</span>
+<span id="cb2-7"><a href=""></a>Nothing to remove: the array is empty.</span>
+<span id="cb2-8"><a href=""></a></span>
+<span id="cb2-9"><a href=""></a>1) Add to end   2) Add to front   3) Remove last   4) Quit</span>
+<span id="cb2-10"><a href=""></a>Choice: 4</span>
+<span id="cb2-11"><a href=""></a>Goodbye.</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div></div>
+<aside class="notes">
+<p>This is the solution’s complete output for the inputs 1, 88, 2, 92, 3, 3, 3, 4, with the typed input shown after each prompt. Students’ greeting and wording may differ; the menu, the order of the scores, and the lengths should match.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 7 -->
+</section>
+<section id="test-your-array" class="slide level2 smaller">
+<h2>Test Your Array</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Test</th>
+<th>Expected result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Remove before adding anything</td>
+<td>“Nothing to remove” message; no crash</td>
+</tr>
+<tr class="even">
+<td>Add three scores to the end</td>
+<td>Length shows 1, 2, 3, and every earlier score is still there</td>
+</tr>
+<tr class="odd">
+<td>Add two scores to the front</td>
+<td>The newest score appears first; earlier scores shift right</td>
+</tr>
+<tr class="even">
+<td>Remove until empty, then remove again</td>
+<td><code>Scores (0):</code>, then the “Nothing to remove” message</td>
+</tr>
+<tr class="odd">
+<td>Add (to either end) after the array was emptied</td>
+<td>Works: both functions start from <code>nullptr</code></td>
+</tr>
+<tr class="even">
+<td>Quit while scores remain</td>
+<td>The last <code>delete[]</code> releases the array: no leak</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Every test passes only if the copy, release, transfer, update-length order is right in all three functions</li>
+</ul>
+<aside class="notes">
+<p>Run the tests in order and have students call out which one fails, if any. “Add after the array was emptied” catches a broken <code>nullptr</code> state in <code>removeLast</code>. Input validation is already in the starter, so bad menu input is not on this list.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 8 -->
+</section>
+<section id="break-it" class="slide level2 smaller">
+<h2>Break It</h2>
+<p>Make <strong>one</strong> change at a time to your working program. <strong>Predict</strong> what will happen, then compile and run with this input: add 88 to the end, add 92 to the front, add 75 to the end, remove last, quit. Undo the change before the next one.</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>In <code>append</code>’s prototype and definition, change <code>int*&amp; values</code> to <code>int* values</code></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>In <code>append</code>, move <code>delete[] values;</code> above the copy loop</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>In <code>append</code>, move <code>length++;</code> to just after the <code>new</code></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>In <code>addFront</code>, copy into <code>temporary[i]</code> instead of <code>temporary[i + 1]</code></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Remove the <code>delete[] scores;</code> line at the end of <code>main</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>For each change: Does it compile? Does it run? Is the output right? Is the memory handled correctly?</li>
+</ul>
+<aside class="notes">
+<p>About 10 minutes. Ask for written predictions before anyone compiles. Results on the next slide were tested with g++ -Wall -Wextra on Linux; garbage values differ from run to run and machine to machine.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 9 -->
+</section>
+<section id="break-it-answers-to-slide-9" class="slide level2 smaller">
+<h2>Break It: Answers to Slide 9</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>What happened</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Compiles; crashes (segmentation fault) at the first display</td>
+<td><code>scores</code> in <code>main</code> stays <code>nullptr</code> while <code>length</code> becomes 1; the new array is lost</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Compiles; earlier scores turn to garbage, such as <code>-967355525 11 75</code></td>
+<td>It copies from an array that was already released: use after free</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>Compiles; crashes on the very first add</td>
+<td>The copy loop runs one step too far; here it reads through <code>nullptr</code>, and with an existing array it would read past the end</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>Compiles; prints <code>88 0</code> instead of <code>92 88</code></td>
+<td>The copy overwrites the new front value, and slot 1 is never set</td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>Compiles and runs normally</td>
+<td>The last array is never released: a <strong>memory leak</strong> that only a tool such as AddressSanitizer reveals</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Changes 1 and 3 are loud. Changes 2, 4, and 5 are silent, and they are exactly the pointer errors in the next topic.</li>
+</ul>
+<aside class="notes">
+<p>Debrief in this order: 5 (leak), 2 (dangling pointer, use after free), 1 (pass by value; recall 14.02), 4 (logic error), 3. The next topic names these failures: change 2 is a dangling pointer, change 5 is a leak. Change 1 is loud only because <code>scores</code> starts as <code>nullptr</code>; with an existing array, the caller would keep using freed memory silently.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 10 -->
+<!-- Topic 1: Pointer Errors, Memory Leaks, and Dangling Pointers -->
+<!-- Slides 11–35 -->
+</section></section>
+<section>
+<section id="pointer-errors-memory-leaks-and-dangling-pointers" class="title-slide slide level1 center">
+<h1>Pointer Errors, Memory Leaks, and Dangling Pointers</h1>
+<!-- Slide 11 -->
+</section>
+<section id="what-happens-when-the-pointer-outlives-its-target" class="slide level2 smaller">
+<h2>What Happens When the Pointer Outlives Its Target?</h2>
+<ul>
+<li>A pointer can retain an address after the object at that address is gone.</li>
+<li>The address looks ordinary, but dereferencing it is no longer valid.</li>
+</ul>
+<aside class="notes">
+<p>Slides 11–35 [Graphic suggestion: a pointer arrow ending at a faded, crossed-out object.]</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 12 -->
 </section>
 <section id="a-map-of-pointer-failures" class="slide level2">
 <h2>A Map of Pointer Failures</h2>
@@ -308,7 +604,7 @@ Dr.&nbsp;Caleb Fowler
 </tr>
 </tbody>
 </table>
-<!-- Slide 6 -->
+<!-- Slide 13 -->
 </section>
 <section id="leaks-and-dangling-pointers-are-opposites" class="slide level2">
 <h2>Leaks and Dangling Pointers Are Opposites</h2>
@@ -329,7 +625,7 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 7 -->
+<!-- Slide 14 -->
 </section>
 <section id="why-results-seem-unpredictable" class="slide level2">
 <h2>Why Results Seem Unpredictable</h2>
@@ -338,7 +634,7 @@ Dr.&nbsp;Caleb Fowler
 <li>A broken program may crash, print plausible output, or appear to work.</li>
 <li>Successful output does not prove that the access was valid.</li>
 </ul>
-<!-- Slide 8 -->
+<!-- Slide 15 -->
 </section>
 <section id="three-questions-before-dereferencing" class="slide level2">
 <h2>Three Questions Before Dereferencing</h2>
@@ -347,18 +643,18 @@ Dr.&nbsp;Caleb Fowler
 <li>Is the pointed-to object still alive?</li>
 <li>Does the pointer refer to the object the program intends to access?</li>
 </ol>
-<!-- Slide 9 -->
+<!-- Slide 16 -->
 </section>
 <section id="wild-pointers" class="slide level2">
 <h2>Wild Pointers</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb1-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb1-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb1-3"><a href=""></a></span>
-<span id="cb1-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb1-5"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> score<span class="op">;</span></span>
-<span id="cb1-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// undefined behavior</span></span>
-<span id="cb1-7"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb1-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb3-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb3-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
+<span id="cb3-3"><a href=""></a></span>
+<span id="cb3-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb3-5"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> score<span class="op">;</span></span>
+<span id="cb3-6"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// undefined behavior</span></span>
+<span id="cb3-7"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb3-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <aside class="notes">
 <p>Pause before revealing the final comment. Ask which of the three dereference checks fails. [Graphic suggestion: score containing question marks instead of a known address.]</p>
 <style type="text/css">
@@ -372,50 +668,50 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 10 -->
+<!-- Slide 17 -->
 </section>
 <section id="null-pointer-dereference" class="slide level2">
 <h2>Null Pointer Dereference</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb2"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb2-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb2-2"><a href=""></a></span>
-<span id="cb2-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>score <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb2-4"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb2-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb4-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb4-2"><a href=""></a></span>
+<span id="cb4-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>score <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-4"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb4-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>nullptr</code> represents a deliberate no-object state.</li>
 <li>It must be checked before dereferencing.</li>
 </ul>
-<!-- Slide 11 -->
+<!-- Slide 18 -->
 </section>
 <section id="returning-a-local-address" class="slide level2 smaller">
 <h2>Returning a Local Address</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb3"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb3-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb3-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb3-3"><a href=""></a></span>
-<span id="cb3-4"><a href=""></a><span class="dt">int</span><span class="op">*</span> makeScore<span class="op">();</span></span>
-<span id="cb3-5"><a href=""></a></span>
-<span id="cb3-6"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb3-7"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> makeScore<span class="op">();</span></span>
-<span id="cb3-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// dangling pointer</span></span>
-<span id="cb3-9"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb3-10"><a href=""></a><span class="op">}</span></span>
-<span id="cb3-11"><a href=""></a></span>
-<span id="cb3-12"><a href=""></a><span class="dt">int</span><span class="op">*</span> makeScore<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb3-13"><a href=""></a>    <span class="dt">int</span> localScore <span class="op">=</span> <span class="dv">95</span><span class="op">;</span></span>
-<span id="cb3-14"><a href=""></a>    <span class="cf">return</span> <span class="op">&amp;</span>localScore<span class="op">;</span></span>
-<span id="cb3-15"><a href=""></a><span class="op">}</span> <span class="co">// localScore dies here</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 12 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb5-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb5-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
+<span id="cb5-3"><a href=""></a></span>
+<span id="cb5-4"><a href=""></a><span class="dt">int</span><span class="op">*</span> makeScore<span class="op">();</span></span>
+<span id="cb5-5"><a href=""></a></span>
+<span id="cb5-6"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-7"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> makeScore<span class="op">();</span></span>
+<span id="cb5-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// dangling pointer</span></span>
+<span id="cb5-9"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb5-10"><a href=""></a><span class="op">}</span></span>
+<span id="cb5-11"><a href=""></a></span>
+<span id="cb5-12"><a href=""></a><span class="dt">int</span><span class="op">*</span> makeScore<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb5-13"><a href=""></a>    <span class="dt">int</span> localScore <span class="op">=</span> <span class="dv">95</span><span class="op">;</span></span>
+<span id="cb5-14"><a href=""></a>    <span class="cf">return</span> <span class="op">&amp;</span>localScore<span class="op">;</span></span>
+<span id="cb5-15"><a href=""></a><span class="op">}</span> <span class="co">// localScore dies here</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 19 -->
 </section>
 <section id="use-after-scope" class="slide level2">
 <h2>Use After Scope</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb4"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb4-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> selected <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb4-2"><a href=""></a></span>
-<span id="cb4-3"><a href=""></a><span class="op">{</span></span>
-<span id="cb4-4"><a href=""></a>    <span class="dt">int</span> score <span class="op">=</span> <span class="dv">88</span><span class="op">;</span></span>
-<span id="cb4-5"><a href=""></a>    selected <span class="op">=</span> <span class="op">&amp;</span>score<span class="op">;</span></span>
-<span id="cb4-6"><a href=""></a><span class="op">}</span> <span class="co">// score's lifetime ends</span></span>
-<span id="cb4-7"><a href=""></a></span>
-<span id="cb4-8"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>selected <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// undefined behavior</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb6-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> selected <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb6-2"><a href=""></a></span>
+<span id="cb6-3"><a href=""></a><span class="op">{</span></span>
+<span id="cb6-4"><a href=""></a>    <span class="dt">int</span> score <span class="op">=</span> <span class="dv">88</span><span class="op">;</span></span>
+<span id="cb6-5"><a href=""></a>    selected <span class="op">=</span> <span class="op">&amp;</span>score<span class="op">;</span></span>
+<span id="cb6-6"><a href=""></a><span class="op">}</span> <span class="co">// score's lifetime ends</span></span>
+<span id="cb6-7"><a href=""></a></span>
+<span id="cb6-8"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>selected <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// undefined behavior</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <aside class="notes">
 <p>[Graphic suggestion: nested scope box disappearing while selected retains its address.]</p>
 <style type="text/css">
@@ -429,30 +725,30 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 13 -->
+<!-- Slide 20 -->
 </section>
 <section id="use-after-delete" class="slide level2">
 <h2>Use After delete</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb5"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb5-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
-<span id="cb5-2"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb5-3"><a href=""></a></span>
-<span id="cb5-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// target is dead</span></span>
-<span id="cb5-5"><a href=""></a></span>
-<span id="cb5-6"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb7-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
+<span id="cb7-2"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb7-3"><a href=""></a></span>
+<span id="cb7-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// target is dead</span></span>
+<span id="cb7-5"><a href=""></a></span>
+<span id="cb7-6"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>delete</code> invalidates access through every pointer to that allocation.</li>
 </ul>
-<!-- Slide 14 -->
+<!-- Slide 21 -->
 </section>
 <section id="aliasing-spreads-dangling-pointers" class="slide level2">
 <h2>Aliasing Spreads Dangling Pointers</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb6"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb6-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> owner <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
-<span id="cb6-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> alias <span class="op">=</span> owner<span class="op">;</span></span>
-<span id="cb6-3"><a href=""></a></span>
-<span id="cb6-4"><a href=""></a><span class="kw">delete</span> owner<span class="op">;</span></span>
-<span id="cb6-5"><a href=""></a>owner <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb6-6"><a href=""></a></span>
-<span id="cb6-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>alias <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// alias still dangles</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb8-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> owner <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
+<span id="cb8-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> alias <span class="op">=</span> owner<span class="op">;</span></span>
+<span id="cb8-3"><a href=""></a></span>
+<span id="cb8-4"><a href=""></a><span class="kw">delete</span> owner<span class="op">;</span></span>
+<span id="cb8-5"><a href=""></a>owner <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb8-6"><a href=""></a></span>
+<span id="cb8-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>alias <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// alias still dangles</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <aside class="notes">
 <p>[Graphic suggestion: owner and alias both point to one allocation; delete crosses out the allocation, then owner becomes null while alias remains.]</p>
 <style type="text/css">
@@ -466,7 +762,7 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 15 -->
+<!-- Slide 22 -->
 </section>
 <section id="why-nullptr-does-not-solve-everything" class="slide level2">
 <h2>Why nullptr Does Not Solve Everything</h2>
@@ -475,25 +771,25 @@ Dr.&nbsp;Caleb Fowler
 <li>Other aliases are not changed automatically.</li>
 <li>The real requirement is that no pointer access an object after its lifetime ends.</li>
 </ul>
-<!-- Slide 16 -->
+<!-- Slide 23 -->
 </section>
 <section id="double-deletion" class="slide level2">
 <h2>Double Deletion</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb7"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb7-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
-<span id="cb7-2"><a href=""></a></span>
-<span id="cb7-3"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb7-4"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span> <span class="co">// undefined behavior</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb9-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
+<span id="cb9-2"><a href=""></a></span>
+<span id="cb9-3"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb9-4"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span> <span class="co">// undefined behavior</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>One allocation must be released exactly once.</li>
 </ul>
-<!-- Slide 17 -->
+<!-- Slide 24 -->
 </section>
 <section id="deleting-non-dynamic-memory" class="slide level2">
 <h2>Deleting Non-Dynamic Memory</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb8"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb8-1"><a href=""></a><span class="dt">int</span> score <span class="op">=</span> <span class="dv">95</span><span class="op">;</span></span>
-<span id="cb8-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> pointer <span class="op">=</span> <span class="op">&amp;</span>score<span class="op">;</span></span>
-<span id="cb8-3"><a href=""></a></span>
-<span id="cb8-4"><a href=""></a><span class="kw">delete</span> pointer<span class="op">;</span> <span class="co">// score was not created by new</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb10-1"><a href=""></a><span class="dt">int</span> score <span class="op">=</span> <span class="dv">95</span><span class="op">;</span></span>
+<span id="cb10-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> pointer <span class="op">=</span> <span class="op">&amp;</span>score<span class="op">;</span></span>
+<span id="cb10-3"><a href=""></a></span>
+<span id="cb10-4"><a href=""></a><span class="kw">delete</span> pointer<span class="op">;</span> <span class="co">// score was not created by new</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li><code>delete</code> requires an address produced by a matching <code>new</code> expression.</li>
 </ul>
@@ -510,7 +806,7 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 18 -->
+<!-- Slide 25 -->
 </section>
 <section id="what-is-a-memory-leak" class="slide level2">
 <h2>What Is a Memory Leak?</h2>
@@ -532,16 +828,16 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 19 -->
+<!-- Slide 26 -->
 </section>
 <section id="overwriting-the-only-pointer" class="slide level2">
 <h2>Overwriting the Only Pointer</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb9"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb9-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">80</span><span class="op">};</span></span>
-<span id="cb9-2"><a href=""></a></span>
-<span id="cb9-3"><a href=""></a>score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span> <span class="co">// first allocation is leaked</span></span>
-<span id="cb9-4"><a href=""></a></span>
-<span id="cb9-5"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb9-6"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb11-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">80</span><span class="op">};</span></span>
+<span id="cb11-2"><a href=""></a></span>
+<span id="cb11-3"><a href=""></a>score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span> <span class="co">// first allocation is leaked</span></span>
+<span id="cb11-4"><a href=""></a></span>
+<span id="cb11-5"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb11-6"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <aside class="notes">
 <p>Pause before revealing the comment. Ask which allocation remains reachable.</p>
 <style type="text/css">
@@ -555,51 +851,83 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 20 -->
+<!-- Slide 27 -->
 </section>
 <section id="leaks-across-repeated-calls" class="slide level2">
 <h2>Leaks Across Repeated Calls</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb10"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb10-1"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="dv">1000</span><span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
-<span id="cb10-2"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> sample <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span>i<span class="op">};</span></span>
-<span id="cb10-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>sample <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb10-4"><a href=""></a>    <span class="co">// No delete: one leaked int per iteration.</span></span>
-<span id="cb10-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb12-1"><a href=""></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> <span class="dv">1000</span><span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb12-2"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> sample <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span>i<span class="op">};</span></span>
+<span id="cb12-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>sample <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb12-4"><a href=""></a>    <span class="co">// No delete: one leaked int per iteration.</span></span>
+<span id="cb12-5"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>Small leaks become large when placed on repeated paths.</li>
 </ul>
-<!-- Slide 21 -->
+<!-- Slide 28 -->
 </section>
 <section id="leaks-through-early-returns" class="slide level2">
 <h2>Leaks Through Early Returns</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb11"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb11-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
-<span id="cb11-2"><a href=""></a></span>
-<span id="cb11-3"><a href=""></a><span class="cf">if</span> <span class="op">(!(</span>cin <span class="op">&gt;&gt;</span> <span class="op">*</span>score<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb11-4"><a href=""></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span> <span class="co">// cleanup is skipped</span></span>
-<span id="cb11-5"><a href=""></a><span class="op">}</span></span>
-<span id="cb11-6"><a href=""></a></span>
-<span id="cb11-7"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb11-8"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb13-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
+<span id="cb13-2"><a href=""></a></span>
+<span id="cb13-3"><a href=""></a><span class="cf">if</span> <span class="op">(!(</span>cin <span class="op">&gt;&gt;</span> <span class="op">*</span>score<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb13-4"><a href=""></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span> <span class="co">// cleanup is skipped</span></span>
+<span id="cb13-5"><a href=""></a><span class="op">}</span></span>
+<span id="cb13-6"><a href=""></a></span>
+<span id="cb13-7"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb13-8"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>Every exit path must preserve the cleanup contract.</li>
 </ul>
-<!-- Slide 22 -->
+<!-- Slide 29 -->
 </section>
 <section id="conditional-cleanup-is-fragile" class="slide level2">
 <h2>Conditional Cleanup Is Fragile</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb12"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb12-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
-<span id="cb12-2"><a href=""></a></span>
-<span id="cb12-3"><a href=""></a><span class="cf">if</span> <span class="op">(!(</span>cin <span class="op">&gt;&gt;</span> <span class="op">*</span>score<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb12-4"><a href=""></a>    <span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb12-5"><a href=""></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb12-6"><a href=""></a><span class="op">}</span></span>
-<span id="cb12-7"><a href=""></a></span>
-<span id="cb12-8"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb12-9"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb12-10"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb14-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
+<span id="cb14-2"><a href=""></a></span>
+<span id="cb14-3"><a href=""></a><span class="cf">if</span> <span class="op">(!(</span>cin <span class="op">&gt;&gt;</span> <span class="op">*</span>score<span class="op">))</span> <span class="op">{</span></span>
+<span id="cb14-4"><a href=""></a>    <span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb14-5"><a href=""></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb14-6"><a href=""></a><span class="op">}</span></span>
+<span id="cb14-7"><a href=""></a></span>
+<span id="cb14-8"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb14-9"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb14-10"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <ul>
 <li>Manual ownership duplicates cleanup across control paths.</li>
 </ul>
-<!-- Slide 23 -->
+<!-- Slide 30 -->
+</section>
+<section id="one-cleanup-path" class="slide level2">
+<h2>One Cleanup Path</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb15-1"><a href=""></a><span class="dt">int</span> result <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb15-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">0</span><span class="op">};</span></span>
+<span id="cb15-3"><a href=""></a></span>
+<span id="cb15-4"><a href=""></a><span class="cf">if</span> <span class="op">(!(</span>cin <span class="op">&gt;&gt;</span> <span class="op">*</span>score<span class="op">))</span></span>
+<span id="cb15-5"><a href=""></a>    result <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb15-6"><a href=""></a><span class="cf">else</span></span>
+<span id="cb15-7"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb15-8"><a href=""></a></span>
+<span id="cb15-9"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb15-10"><a href=""></a>score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb15-11"><a href=""></a><span class="cf">return</span> result<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<ul>
+<li>One release point covers every path, which makes manual ownership easier to audit.</li>
+<li>Smart pointers, next lecture, remove the need to write this release at all.</li>
+</ul>
+<aside class="notes">
+<p>Moved here from 14.02. Contrast with the previous slide: instead of repeating <code>delete</code> on each exit, every path falls through to a single cleanup and a single <code>return</code>.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
+<!-- Slide 31 -->
 </section>
 <section id="ownership-must-be-singular-and-visible" class="slide level2">
 <h2>Ownership Must Be Singular and Visible</h2>
@@ -625,25 +953,25 @@ Dr.&nbsp;Caleb Fowler
 </tr>
 </tbody>
 </table>
-<!-- Slide 24 -->
+<!-- Slide 32 -->
 </section>
 <section id="repairing-a-broken-program" class="slide level2 smaller">
 <h2>Repairing a Broken Program</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb13"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb13-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb13-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb13-3"><a href=""></a></span>
-<span id="cb13-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb13-5"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
-<span id="cb13-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> observer <span class="op">=</span> score<span class="op">;</span></span>
-<span id="cb13-7"><a href=""></a></span>
-<span id="cb13-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>observer <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb13-9"><a href=""></a></span>
-<span id="cb13-10"><a href=""></a>    <span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb13-11"><a href=""></a>    score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb13-12"><a href=""></a>    observer <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb13-13"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb13-14"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 25 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb16-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb16-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
+<span id="cb16-3"><a href=""></a></span>
+<span id="cb16-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb16-5"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
+<span id="cb16-6"><a href=""></a>    <span class="dt">int</span><span class="op">*</span> observer <span class="op">=</span> score<span class="op">;</span></span>
+<span id="cb16-7"><a href=""></a></span>
+<span id="cb16-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>observer <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb16-9"><a href=""></a></span>
+<span id="cb16-10"><a href=""></a>    <span class="kw">delete</span> score<span class="op">;</span></span>
+<span id="cb16-11"><a href=""></a>    score <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb16-12"><a href=""></a>    observer <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb16-13"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb16-14"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 33 -->
 </section>
 <section id="safety-checklist" class="slide level2">
 <h2>Safety Checklist</h2>
@@ -653,7 +981,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Keep ownership unambiguous and distinguish owners from observers.</li>
 <li>Match each allocation with exactly one correct release.</li>
 </ul>
-<!-- Slide 26 -->
+<!-- Slide 34 -->
 </section>
 <section id="summary" class="slide level2">
 <h2>Summary</h2>
@@ -662,23 +990,16 @@ Dr.&nbsp;Caleb Fowler
 <li>Leaks lose access to live storage; dangling pointers retain access to dead storage.</li>
 <li>Manual ownership makes every control path responsible for correct cleanup.</li>
 </ul>
-<!-- Slide 27 -->
-<!-- Topic 2: Smart Pointers -->
-<!-- Slides 28–63 -->
+<!-- Slide 35 -->
+<!-- Topic 1x: Coding Lab: Break the Pointers (follows Pointer Errors) -->
+<!-- Slides 36–41 -->
 </section></section>
 <section>
-<section id="smart-pointers" class="title-slide slide level1 center">
-<h1>Smart Pointers</h1>
-<!-- Slide 28 -->
-</section>
-<section id="can-ownership-clean-up-after-itself" class="slide level2 smaller">
-<h2>Can Ownership Clean Up After Itself?</h2>
-<ul>
-<li>Manual cleanup fails when an exit path forgets <code>delete</code>.</li>
-<li>Smart pointers make ownership part of an object’s automatic lifetime.</li>
-</ul>
+<section id="coding-lab-break-the-pointers" class="title-slide slide level1 center">
+<h1>Coding Lab: Break the Pointers</h1>
 <aside class="notes">
-<p>Slides 28–63 [Graphic suggestion: a scope closing and a managed allocation being released automatically.]</p>
+<p>Slides 36–41</p>
+<p>About 25 minutes. Students get working code, <code>cpp/pointer_errors_lab.cpp</code>, so all of the time goes to breaking it. Each of the eight changes produces one pointer error from the topic just taught. Have students run the original first, then make one change at a time, write a prediction, compile with -Wall -Wextra, run, and undo. Results on the answer slides were tested with g++ on Linux; Apple clang may word warnings differently, and undefined behavior may look different.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -690,67 +1011,65 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 29 -->
+<!-- Slide 36 -->
 </section>
-<section id="smart-pointers-are-objects" class="slide level2">
-<h2>Smart Pointers Are Objects</h2>
-<ul>
-<li>A smart pointer stores an address and manages an ownership policy.</li>
-<li>Dereference syntax still provides access to the pointed-to object.</li>
-<li>The smart-pointer object’s lifetime controls its cleanup behavior.</li>
-</ul>
-<!-- Slide 30 -->
-</section>
-<section id="the-smart-pointer-map" class="slide level2">
-<h2>The Smart-Pointer Map</h2>
+<section id="the-working-program" class="slide level2 smaller">
+<h2>The Working Program</h2>
+<div class="columns">
+<div class="column" style="width:58%;">
 <table class="caption-top">
+<colgroup>
+<col style="width: 50%">
+<col style="width: 50%">
+</colgroup>
 <thead>
 <tr class="header">
-<th>Type</th>
-<th>Ownership model</th>
-<th>Default use</th>
+<th>Section</th>
+<th>What it does</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td><code>unique_ptr</code></td>
-<td>One owner</td>
-<td>Preferred dynamic ownership</td>
+<td>A</td>
+<td>Points <code>setting</code> at a stack variable, <code>target</code></td>
 </tr>
 <tr class="even">
-<td><code>shared_ptr</code></td>
-<td>Multiple owners</td>
-<td>Genuine shared lifetime</td>
+<td>B</td>
+<td><code>makeReading</code> returns a new heap <code>int</code></td>
 </tr>
 <tr class="odd">
-<td><code>weak_ptr</code></td>
-<td>Non-owning observer</td>
-<td>Observe shared storage safely</td>
+<td>C</td>
+<td>An owner (<code>reading</code>) and an alias share the heap <code>int</code>; the owner deletes it once</td>
+</tr>
+<tr class="even">
+<td>D</td>
+<td>Points <code>selected</code> at a variable in an inner block</td>
+</tr>
+<tr class="odd">
+<td>E</td>
+<td>Replaces one heap <code>int</code> (<code>forecast</code>) with another</td>
+</tr>
+<tr class="even">
+<td>F</td>
+<td>Allocates and releases one heap <code>int</code> per loop pass</td>
 </tr>
 </tbody>
 </table>
-<!-- Slide 31 -->
-</section>
-<section id="required-header" class="slide level2">
-<h2>Required Header</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb14"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb14-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb14-2"><a href=""></a><span class="pp">#include </span><span class="im">&lt;memory&gt;</span></span>
-<span id="cb14-3"><a href=""></a><span class="pp">#include </span><span class="im">&lt;utility&gt;</span></span>
-<span id="cb14-4"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>Smart pointers and their creation helpers are declared in <code>&lt;memory&gt;</code>; <code>move</code> is declared in <code>&lt;utility&gt;</code>.</li>
-</ul>
-<!-- Slide 32 -->
-</section>
-<section id="what-is-raii" class="slide level2">
-<h2>What Is RAII?</h2>
-<ul>
-<li>Resource Acquisition Is Initialization ties a resource to an object’s lifetime.</li>
-<li>Construction acquires or receives the resource.</li>
-<li>Destruction releases it automatically when the object leaves scope.</li>
-</ul>
+</div><div class="column" style="width:42%;">
+<p>Run it first. Expected output:</p>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource text number-lines code-with-copy"><code class="sourceCode"><span id="cb17-1"><a href=""></a>Thermostat log</span>
+<span id="cb17-2"><a href=""></a>Target: 70</span>
+<span id="cb17-3"><a href=""></a>Reading: 72</span>
+<span id="cb17-4"><a href=""></a>Reading: 72</span>
+<span id="cb17-5"><a href=""></a>Outside: 55</span>
+<span id="cb17-6"><a href=""></a>Forecast: 68</span>
+<span id="cb17-7"><a href=""></a>New forecast: 74</span>
+<span id="cb17-8"><a href=""></a>Hour 1: 61</span>
+<span id="cb17-9"><a href=""></a>Hour 2: 62</span>
+<span id="cb17-10"><a href=""></a>Hour 3: 63</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</div></div>
 <aside class="notes">
-<p>[Graphic suggestion: timeline labeled construction, use, scope exit, automatic release.]</p>
+<p>The comments in the file mark each section. The original compiles with no warnings and is clean under AddressSanitizer: every allocation is released exactly once.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -762,75 +1081,125 @@ Dr.&nbsp;Caleb Fowler
           overflow: hidden!important;
           display:block!important;
       }</style></aside>
-<!-- Slide 33 -->
-</section>
-<section id="raw-ownership-vs.-managed-ownership" class="slide level2">
-<h2>Raw Ownership vs.&nbsp;Managed Ownership</h2>
-<div class="columns">
-<div class="column" style="width:50%;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb15"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb15-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> raw <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">42</span><span class="op">};</span></span>
-<span id="cb15-2"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>raw <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb15-3"><a href=""></a><span class="kw">delete</span> raw<span class="op">;</span></span>
-<span id="cb15-4"><a href=""></a>raw <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div><div class="column" style="width:50%;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb16"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb16-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> managed <span class="op">=</span></span>
-<span id="cb16-2"><a href=""></a>    make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">42</span><span class="op">);</span></span>
-<span id="cb16-3"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>managed <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div></div>
-<!-- Slide 34 -->
-</section>
-<section id="empty-smart-pointers" class="slide level2">
-<h2>Empty Smart Pointers</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb17"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb17-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score<span class="op">;</span></span>
-<span id="cb17-2"><a href=""></a></span>
-<span id="cb17-3"><a href=""></a><span class="cf">if</span> <span class="op">(</span>score<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb17-4"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb17-5"><a href=""></a><span class="op">}</span></span>
-<span id="cb17-6"><a href=""></a></span>
-<span id="cb17-7"><a href=""></a><span class="cf">if</span> <span class="op">(</span>score <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
-<span id="cb17-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"No score</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb17-9"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 35 -->
-</section>
-<section id="introducing-unique_ptr" class="slide level2">
-<h2>Introducing unique_ptr</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb18-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score<span class="op">(</span><span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">});</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>score</code> is the sole owner of the dynamic <code>int</code>.</li>
-<li>Destruction of <code>score</code> releases the allocation.</li>
-<li>Direct use of <code>new</code> is valid here, but a helper is preferred.</li>
-</ul>
-<!-- Slide 36 -->
-</section>
-<section id="creating-with-make_unique" class="slide level2">
-<h2>Creating with make_unique</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb19-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>make_unique</code> creates the object and returns its owner.</li>
-<li>The allocation is never exposed as an unowned raw pointer.</li>
-</ul>
 <!-- Slide 37 -->
 </section>
-<section id="using-a-unique_ptr" class="slide level2">
-<h2>Using a unique_ptr</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb20"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb20-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb20-2"><a href=""></a></span>
-<span id="cb20-3"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb20-4"><a href=""></a><span class="op">*</span>score <span class="op">+=</span> <span class="dv">5</span><span class="op">;</span></span>
-<span id="cb20-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="break-it-1" class="slide level2 smaller">
+<h2>Break It</h2>
+<p>Make <strong>one</strong> change at a time. Write a <strong>prediction</strong> and <strong>name the pointer error</strong> before you compile with <code>-Wall -Wextra</code> and run. Undo the change before the next one.</p>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>Section</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>A</td>
+<td>Change <code>int* setting = &amp;target;</code> to <code>int* setting;</code></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>B</td>
+<td>Replace the body of <code>makeReading</code> with <code>int result = value;</code> and <code>return &amp;result;</code></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>D</td>
+<td>Move the <code>cout &lt;&lt; "Outside: "</code> line below the block’s closing <code>}</code></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>C</td>
+<td>Move <code>showReading(alias);</code> below <code>reading = nullptr;</code></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td>C</td>
+<td>Add <code>delete alias;</code> right after <code>delete reading;</code></td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>A</td>
+<td>Add <code>delete setting;</code> after the <code>Target</code> line</td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>E</td>
+<td>Remove the first <code>delete forecast;</code></td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>F</td>
+<td>Remove <code>delete sample;</code></td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li>Dereferencing accesses the managed object, not the smart pointer itself.</li>
+<li>For each change: Does it compile, and with what warnings? Does it run? Is the output right? Is the memory handled correctly?</li>
 </ul>
+<aside class="notes">
+<p>About 15 minutes for the eight changes. The error names to look for are the slide titles from the topic: wild pointer, returning a local address, use after scope, use after delete, aliasing, double deletion, deleting non-dynamic memory, and memory leaks.</p>
+<style type="text/css">
+        span.MJX_Assistive_MathML {
+          position:absolute!important;
+          clip: rect(1px, 1px, 1px, 1px);
+          padding: 1px 0 0 0!important;
+          border: 0!important;
+          height: 1px!important;
+          width: 1px!important;
+          overflow: hidden!important;
+          display:block!important;
+      }</style></aside>
 <!-- Slide 38 -->
 </section>
-<section id="automatic-cleanup-at-scope-exit" class="slide level2">
-<h2>Automatic Cleanup at Scope Exit</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb21"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb21-1"><a href=""></a><span class="dt">void</span> showScore<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb21-2"><a href=""></a>    unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb21-3"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb21-4"><a href=""></a><span class="op">}</span> <span class="co">// score is destroyed; the int is released</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="break-it-answers-to-slide-38-changes-14" class="slide level2 smaller">
+<h2>Break It: Answers to Slide 38, Changes 1–4</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>What happened</th>
+<th>Pointer error and why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td>Warning: <code>setting</code> is used uninitialized. Prints a garbage target such as <code>-1442839568</code></td>
+<td><strong>Wild pointer:</strong> <code>setting</code> holds an unknown address</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td>Warning: address of local variable returned. On our machine it prints <code>No reading</code> twice</td>
+<td><strong>Returning a local address:</strong> <code>result</code> dies when the function returns. g++ replaces the dangling address with null; other compilers may print garbage or crash</td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td>No warning. Prints <code>Outside: 55</code>, exactly as before</td>
+<td><strong>Use after scope:</strong> <code>outside</code> no longer exists. The right output is luck</td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td>No warning. The second reading prints garbage that changes every run</td>
+<td><strong>Use after delete:</strong> <code>alias</code> still holds the released address. Setting <code>reading</code> to <code>nullptr</code> did not change the alias</td>
+</tr>
+</tbody>
+</table>
 <aside class="notes">
-<p>[Graphic suggestion: owner and allocation both disappear at the closing brace.]</p>
+<p>Change 3 is the most dangerous on this slide: the output is correct, so testing alone never finds it. Change 2 shows why compiler warnings matter: the warning names the bug exactly, even though the run looks harmless.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -844,33 +1213,84 @@ Dr.&nbsp;Caleb Fowler
       }</style></aside>
 <!-- Slide 39 -->
 </section>
-<section id="a-complete-unique_ptr-example" class="slide level2 smaller">
-<h2>A Complete unique_ptr Example</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb22"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb22-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb22-2"><a href=""></a><span class="pp">#include </span><span class="im">&lt;memory&gt;</span></span>
-<span id="cb22-3"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb22-4"><a href=""></a></span>
-<span id="cb22-5"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb22-6"><a href=""></a>    unique_ptr<span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;</span> temperature <span class="op">=</span></span>
-<span id="cb22-7"><a href=""></a>        make_unique<span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span><span class="fl">98.6</span><span class="op">);</span></span>
-<span id="cb22-8"><a href=""></a></span>
-<span id="cb22-9"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>temperature <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb22-10"><a href=""></a>    <span class="op">*</span>temperature <span class="op">=</span> <span class="fl">101.3</span><span class="op">;</span></span>
-<span id="cb22-11"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>temperature <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb22-12"><a href=""></a></span>
-<span id="cb22-13"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb22-14"><a href=""></a><span class="op">}</span> <span class="co">// automatic cleanup</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<section id="break-it-answers-to-slide-38-changes-58" class="slide level2 smaller">
+<h2>Break It: Answers to Slide 38, Changes 5–8</h2>
+<table class="caption-top">
+<colgroup>
+<col style="width: 33%">
+<col style="width: 33%">
+<col style="width: 33%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>#</th>
+<th>What happened</th>
+<th>Pointer error and why</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>5</td>
+<td>Prints both readings, then crashes: <code>free(): double free detected</code></td>
+<td><strong>Double deletion:</strong> one allocation, two <code>delete</code>s</td>
+</tr>
+<tr class="even">
+<td>6</td>
+<td>Warning: <code>delete</code> called on an unallocated object. Crashes: <code>free(): invalid pointer</code></td>
+<td><strong>Deleting non-dynamic memory:</strong> <code>target</code> lives on the stack, not from <code>new</code></td>
+</tr>
+<tr class="odd">
+<td>7</td>
+<td>No warning. Output identical to the working program</td>
+<td><strong>Memory leak:</strong> the first forecast’s only address was overwritten</td>
+</tr>
+<tr class="even">
+<td>8</td>
+<td>No warning. Output identical to the working program</td>
+<td><strong>Memory leak on a repeated path:</strong> one <code>int</code> is leaked per hour</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Loud</strong> (a warning or a crash): 1, 2, 5, 6. <strong>Silent:</strong> 3, 4, 7, 8. The silent ones need a tool.</li>
+</ul>
 <!-- Slide 40 -->
 </section>
-<section id="move-means-ownership-transfer" class="slide level2">
-<h2>move Means Ownership Transfer</h2>
+<section id="catch-the-silent-ones" class="slide level2 smaller">
+<h2>Catch the Silent Ones</h2>
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb18"><pre class="sourceCode numberSource bash number-lines code-with-copy"><code class="sourceCode bash"><span id="cb18-1"><a href=""></a><span class="ex">g++</span> <span class="at">-std</span><span class="op">=</span>c++17 <span class="at">-g</span> <span class="at">-fsanitize</span><span class="op">=</span>address pointer_errors_lab.cpp</span>
+<span id="cb18-2"><a href=""></a><span class="ex">./a.out</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<table class="caption-top">
+<thead>
+<tr class="header">
+<th>Change</th>
+<th>AddressSanitizer reports</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>3</td>
+<td><code>stack-use-after-scope</code></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><code>heap-use-after-free</code></td>
+</tr>
+<tr class="odd">
+<td>7 and 8</td>
+<td><code>LeakSanitizer: detected memory leaks</code></td>
+</tr>
+<tr class="even">
+<td>Original program</td>
+<td>Nothing: clean</td>
+</tr>
+</tbody>
+</table>
 <ul>
-<li>A move transfers a resource instead of duplicating it.</li>
-<li>The destination becomes the owner.</li>
-<li>The source becomes empty but remains a valid smart-pointer object.</li>
+<li>AddressSanitizer stops the program at the first invalid access and names the line, the error, and where the memory came from.</li>
 </ul>
 <aside class="notes">
-<p>[Graphic suggestion: ownership badge moving from source to destination while one allocation remains.]</p>
+<p>Instructor demo, about 3 minutes: build the original with the flag (clean), then change 4 (the report names <code>showReading</code> and the <code>delete</code> that released the memory). <code>clang++</code> takes the same flag. On macOS, AddressSanitizer does not detect leaks; use <code>leaks --atExit -- ./a.out</code> for changes 7 and 8 instead. Next lecture’s smart pointers prevent changes 5, 7, and 8 by making release automatic; a raw alias like change 4 can still dangle.</p>
 <style type="text/css">
         span.MJX_Assistive_MathML {
           position:absolute!important;
@@ -883,385 +1303,32 @@ Dr.&nbsp;Caleb Fowler
           display:block!important;
       }</style></aside>
 <!-- Slide 41 -->
-</section>
-<section id="why-copying-is-disabled" class="slide level2">
-<h2>Why Copying Is Disabled</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb23"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb23-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> first <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">42</span><span class="op">);</span></span>
-<span id="cb23-2"><a href=""></a></span>
-<span id="cb23-3"><a href=""></a><span class="co">// unique_ptr&lt;int&gt; second = first;</span></span>
-<span id="cb23-4"><a href=""></a><span class="co">// Error: copying would create two unique owners.</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The compiler prevents a double-ownership state.</li>
-</ul>
-<!-- Slide 42 -->
-</section>
-<section id="transferring-ownership-with-move" class="slide level2">
-<h2>Transferring Ownership with move</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb24"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb24-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> first <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">42</span><span class="op">);</span></span>
-<span id="cb24-2"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> second <span class="op">=</span> move<span class="op">(</span>first<span class="op">);</span></span>
-<span id="cb24-3"><a href=""></a></span>
-<span id="cb24-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>second <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<aside class="notes">
-<p>Pause before the move. Ask which variable should own the allocation afterward.</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-<!-- Slide 43 -->
-</section>
-<section id="state-after-a-move" class="slide level2">
-<h2>State After a Move</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb25"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb25-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> first <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">42</span><span class="op">);</span></span>
-<span id="cb25-2"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> second <span class="op">=</span> move<span class="op">(</span>first<span class="op">);</span></span>
-<span id="cb25-3"><a href=""></a></span>
-<span id="cb25-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> boolalpha<span class="op">;</span></span>
-<span id="cb25-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="st">"first owns: "</span> <span class="op">&lt;&lt;</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">bool</span><span class="op">&gt;(</span>first<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb25-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="st">"second owns: "</span> <span class="op">&lt;&lt;</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">bool</span><span class="op">&gt;(</span>second<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 44 -->
-</section>
-<section id="passing-unique_ptr-to-functions" class="slide level2 smaller">
-<h2>Passing unique_ptr to Functions</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb26"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb26-1"><a href=""></a><span class="dt">void</span> printValue<span class="op">(</span><span class="at">const</span> unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;&amp;</span> value<span class="op">);</span></span>
-<span id="cb26-2"><a href=""></a><span class="dt">void</span> consume<span class="op">(</span>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> value<span class="op">);</span></span>
-<span id="cb26-3"><a href=""></a></span>
-<span id="cb26-4"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb26-5"><a href=""></a>    unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb26-6"><a href=""></a>    printValue<span class="op">(</span>score<span class="op">);</span>       <span class="co">// borrow the owner</span></span>
-<span id="cb26-7"><a href=""></a>    consume<span class="op">(</span>move<span class="op">(</span>score<span class="op">));</span>   <span class="co">// transfer ownership</span></span>
-<span id="cb26-8"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The parameter style reveals whether ownership stays or moves.</li>
-</ul>
-<!-- Slide 45 -->
-</section>
-<section id="returning-a-unique_ptr" class="slide level2 smaller">
-<h2>Returning a unique_ptr</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb27"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb27-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb27-2"><a href=""></a><span class="pp">#include </span><span class="im">&lt;memory&gt;</span></span>
-<span id="cb27-3"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb27-4"><a href=""></a></span>
-<span id="cb27-5"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> makeScore<span class="op">(</span><span class="dt">int</span> value<span class="op">);</span></span>
-<span id="cb27-6"><a href=""></a></span>
-<span id="cb27-7"><a href=""></a><span class="dt">int</span> main<span class="op">()</span> <span class="op">{</span></span>
-<span id="cb27-8"><a href=""></a>    unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score <span class="op">=</span> makeScore<span class="op">(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb27-9"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb27-10"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb27-11"><a href=""></a><span class="op">}</span></span>
-<span id="cb27-12"><a href=""></a></span>
-<span id="cb27-13"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> makeScore<span class="op">(</span><span class="dt">int</span> value<span class="op">)</span> <span class="op">{</span></span>
-<span id="cb27-14"><a href=""></a>    <span class="cf">return</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span>value<span class="op">);</span></span>
-<span id="cb27-15"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 46 -->
-</section>
-<section id="replacing-a-managed-object" class="slide level2">
-<h2>Replacing a Managed Object</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb28"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb28-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">80</span><span class="op">);</span></span>
-<span id="cb28-2"><a href=""></a></span>
-<span id="cb28-3"><a href=""></a>score<span class="op">.</span>reset<span class="op">(</span><span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">});</span></span>
-<span id="cb28-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb28-5"><a href=""></a></span>
-<span id="cb28-6"><a href=""></a>score<span class="op">.</span>reset<span class="op">();</span> <span class="co">// release and become empty</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>reset</code> releases the previous managed object before taking a new one.</li>
-</ul>
-<!-- Slide 47 -->
-</section>
-<section id="borrowing-the-raw-address" class="slide level2">
-<h2>Borrowing the Raw Address</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb29"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb29-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> owner <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb29-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> observer <span class="op">=</span> owner<span class="op">.</span>get<span class="op">();</span></span>
-<span id="cb29-3"><a href=""></a></span>
-<span id="cb29-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>observer <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>get()</code> does not transfer ownership.</li>
-<li>The observer is valid only while the owner keeps the object alive.</li>
-</ul>
-<!-- Slide 48 -->
-</section>
-<section id="releasing-ownership-manually" class="slide level2">
-<h2>Releasing Ownership Manually</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb30"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb30-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> owner <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb30-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> raw <span class="op">=</span> owner<span class="op">.</span>release<span class="op">();</span></span>
-<span id="cb30-3"><a href=""></a></span>
-<span id="cb30-4"><a href=""></a><span class="kw">delete</span> raw<span class="op">;</span></span>
-<span id="cb30-5"><a href=""></a>raw <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>release()</code> returns the address without deleting the object.</li>
-<li>Manual cleanup responsibility immediately returns.</li>
-</ul>
-<!-- Slide 49 -->
-</section>
-<section id="automatic-array-ownership" class="slide level2">
-<h2>Automatic Array Ownership</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb31"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb31-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;memory&gt;</span></span>
-<span id="cb31-2"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb31-3"><a href=""></a></span>
-<span id="cb31-4"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">[]&gt;</span> values <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">[]&gt;(</span>length<span class="op">);</span></span>
-<span id="cb31-5"><a href=""></a>values<span class="op">[</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> <span class="dv">42</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<p>The smart pointer releases its array automatically when its lifetime ends.</p>
-<!-- Slide 50 -->
-</section>
-<section id="managed-heap-array" class="slide level2 smaller">
-<h2>Managed Heap Array</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb32"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb32-1"><a href=""></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
-<span id="cb32-2"><a href=""></a><span class="pp">#include </span><span class="im">&lt;memory&gt;</span></span>
-<span id="cb32-3"><a href=""></a><span class="kw">using</span> <span class="kw">namespace</span> std<span class="op">;</span></span>
-<span id="cb32-4"><a href=""></a></span>
-<span id="cb32-5"><a href=""></a><span class="dt">int</span> main<span class="op">()</span></span>
-<span id="cb32-6"><a href=""></a><span class="op">{</span></span>
-<span id="cb32-7"><a href=""></a>    <span class="dt">int</span> length<span class="op">;</span></span>
-<span id="cb32-8"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="st">"How many values? "</span><span class="op">;</span></span>
-<span id="cb32-9"><a href=""></a>    cin <span class="op">&gt;&gt;</span> length<span class="op">;</span></span>
-<span id="cb32-10"><a href=""></a></span>
-<span id="cb32-11"><a href=""></a>    <span class="cf">if</span> <span class="op">(</span>length <span class="op">&lt;=</span> <span class="dv">0</span><span class="op">)</span></span>
-<span id="cb32-12"><a href=""></a>        <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb32-13"><a href=""></a></span>
-<span id="cb32-14"><a href=""></a>    unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">[]&gt;</span> values <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">[]&gt;(</span>length<span class="op">);</span></span>
-<span id="cb32-15"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb32-16"><a href=""></a>        cin <span class="op">&gt;&gt;</span> values<span class="op">[</span>i<span class="op">];</span></span>
-<span id="cb32-17"><a href=""></a></span>
-<span id="cb32-18"><a href=""></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> length<span class="op">;</span> i<span class="op">++)</span></span>
-<span id="cb32-19"><a href=""></a>        cout <span class="op">&lt;&lt;</span> values<span class="op">[</span>i<span class="op">]</span> <span class="op">&lt;&lt;</span> <span class="ch">'</span><span class="sc">\n</span><span class="ch">'</span><span class="op">;</span></span>
-<span id="cb32-20"><a href=""></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
-<span id="cb32-21"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 51 -->
-</section>
-<section id="lifetime-versus-bounds-safety" class="slide level2">
-<h2>Lifetime Versus Bounds Safety</h2>
-<p><code>unique_ptr&lt;Type[]&gt;</code> provides:</p>
-<ul>
-<li>Automatic release with the correct array form</li>
-<li>Exclusive ownership</li>
-<li>Subscript access</li>
-</ul>
-<p>It does not store length or check whether an index is valid.</p>
-<!-- Slide 52 -->
-</section>
-<section id="introducing-shared_ptr" class="slide level2">
-<h2>Introducing shared_ptr</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb33"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb33-1"><a href=""></a>shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> first <span class="op">=</span> make_shared<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb33-2"><a href=""></a>shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> second <span class="op">=</span> first<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>Both smart pointers own the same object.</li>
-<li>A reference count records how many shared owners remain.</li>
-</ul>
-<!-- Slide 53 -->
-</section>
-<section id="creating-with-make_shared" class="slide level2">
-<h2>Creating with make_shared</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb34"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb34-1"><a href=""></a>shared_ptr<span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;</span> temperature <span class="op">=</span></span>
-<span id="cb34-2"><a href=""></a>    make_shared<span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;(</span><span class="fl">98.6</span><span class="op">);</span></span>
-<span id="cb34-3"><a href=""></a></span>
-<span id="cb34-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>temperature <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb34-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> temperature<span class="op">.</span>use_count<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>Prefer <code>make_shared</code> when shared ownership is required.</li>
-</ul>
-<!-- Slide 54 -->
-</section>
-<section id="copying-shared-ownership" class="slide level2">
-<h2>Copying Shared Ownership</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb35"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb35-1"><a href=""></a>shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> first <span class="op">=</span> make_shared<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb35-2"><a href=""></a>cout <span class="op">&lt;&lt;</span> first<span class="op">.</span>use_count<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// 1</span></span>
-<span id="cb35-3"><a href=""></a></span>
-<span id="cb35-4"><a href=""></a>shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> second <span class="op">=</span> first<span class="op">;</span></span>
-<span id="cb35-5"><a href=""></a>cout <span class="op">&lt;&lt;</span> first<span class="op">.</span>use_count<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// 2</span></span>
-<span id="cb35-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> second<span class="op">.</span>use_count<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// 2</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<aside class="notes">
-<p>[Graphic suggestion: two owners pointing to one allocation and one control block labeled count 2.]</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-<!-- Slide 55 -->
-</section>
-<section id="when-shared-storage-is-released" class="slide level2">
-<h2>When Shared Storage Is Released</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb36"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb36-1"><a href=""></a>shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> first <span class="op">=</span> make_shared<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb36-2"><a href=""></a></span>
-<span id="cb36-3"><a href=""></a><span class="op">{</span></span>
-<span id="cb36-4"><a href=""></a>    shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> second <span class="op">=</span> first<span class="op">;</span></span>
-<span id="cb36-5"><a href=""></a>    cout <span class="op">&lt;&lt;</span> first<span class="op">.</span>use_count<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// 2</span></span>
-<span id="cb36-6"><a href=""></a><span class="op">}</span></span>
-<span id="cb36-7"><a href=""></a></span>
-<span id="cb36-8"><a href=""></a>cout <span class="op">&lt;&lt;</span> first<span class="op">.</span>use_count<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span> <span class="co">// 1</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li>The allocation is released when the final shared owner is destroyed.</li>
-</ul>
-<!-- Slide 56 -->
-</section>
-<section id="the-cost-of-shared-ownership" class="slide level2">
-<h2>The Cost of Shared Ownership</h2>
-<ul>
-<li>A control block stores ownership information and the reference count.</li>
-<li>Copies must update that count.</li>
-<li>Use <code>shared_ptr</code> only when the design truly requires multiple owners.</li>
-</ul>
-<!-- Slide 57 -->
-</section>
-<section id="shared-ownership-cycles" class="slide level2">
-<h2>Shared-Ownership Cycles</h2>
-<ul>
-<li>Owner A can keep Owner B alive while Owner B keeps Owner A alive.</li>
-<li>Neither reference count reaches zero.</li>
-<li>The cycle leaks even though every link uses <code>shared_ptr</code>.</li>
-</ul>
-<aside class="notes">
-<p>Keep this conceptual because classes have not yet been developed in depth. [Graphic suggestion: two objects joined by circular owning arrows, each count held above zero.]</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-<!-- Slide 58 -->
-</section>
-<section id="why-weak_ptr-exists" class="slide level2">
-<h2>Why weak_ptr Exists</h2>
-<ul>
-<li><code>weak_ptr</code> observes an object managed by <code>shared_ptr</code>.</li>
-<li>Observation does not increase the shared reference count.</li>
-<li>A weak link can break an ownership cycle.</li>
-</ul>
-<aside class="notes">
-<p>[Graphic suggestion: replace one owning arrow in the cycle with a dashed observer arrow.]</p>
-<style type="text/css">
-        span.MJX_Assistive_MathML {
-          position:absolute!important;
-          clip: rect(1px, 1px, 1px, 1px);
-          padding: 1px 0 0 0!important;
-          border: 0!important;
-          height: 1px!important;
-          width: 1px!important;
-          overflow: hidden!important;
-          display:block!important;
-      }</style></aside>
-<!-- Slide 59 -->
-</section>
-<section id="locking-a-weak_ptr" class="slide level2">
-<h2>Locking a weak_ptr</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb37"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb37-1"><a href=""></a>shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> owner <span class="op">=</span> make_shared<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb37-2"><a href=""></a>weak_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> observer <span class="op">=</span> owner<span class="op">;</span></span>
-<span id="cb37-3"><a href=""></a></span>
-<span id="cb37-4"><a href=""></a><span class="cf">if</span> <span class="op">(</span>shared_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> access <span class="op">=</span> observer<span class="op">.</span>lock<span class="op">())</span> <span class="op">{</span></span>
-<span id="cb37-5"><a href=""></a>    cout <span class="op">&lt;&lt;</span> <span class="op">*</span>access <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb37-6"><a href=""></a><span class="op">}</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<ul>
-<li><code>lock()</code> returns temporary shared ownership if the object still exists.</li>
-</ul>
-<!-- Slide 60 -->
-</section>
-<section id="choosing-a-pointer-type" class="slide level2">
-<h2>Choosing a Pointer Type</h2>
-<table class="caption-top">
-<thead>
-<tr class="header">
-<th>Need</th>
-<th>Prefer</th>
-</tr>
-</thead>
-<tbody>
-<tr class="odd">
-<td>No dynamic lifetime</td>
-<td>Direct object</td>
-</tr>
-<tr class="even">
-<td>Temporary guaranteed access</td>
-<td>Reference</td>
-</tr>
-<tr class="odd">
-<td>Nullable non-owning access</td>
-<td>Raw pointer</td>
-</tr>
-<tr class="even">
-<td>One dynamic owner</td>
-<td><code>unique_ptr</code></td>
-</tr>
-<tr class="odd">
-<td>Genuine shared ownership</td>
-<td><code>shared_ptr</code></td>
-</tr>
-<tr class="even">
-<td>Observe shared storage</td>
-<td><code>weak_ptr</code></td>
-</tr>
-</tbody>
-</table>
-<!-- Slide 61 -->
-</section>
-<section id="modern-ownership-rewrite" class="slide level2 smaller">
-<h2>Modern Ownership Rewrite</h2>
-<div class="columns">
-<div class="column" style="width:50%;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb38"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb38-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> score <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">95</span><span class="op">};</span></span>
-<span id="cb38-2"><a href=""></a><span class="cf">if</span> <span class="op">(!(</span>cin <span class="op">&gt;&gt;</span> <span class="op">*</span>score<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb38-3"><a href=""></a>    <span class="kw">delete</span> score<span class="op">;</span></span>
-<span id="cb38-4"><a href=""></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb38-5"><a href=""></a><span class="op">}</span></span>
-<span id="cb38-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb38-7"><a href=""></a><span class="kw">delete</span> score<span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div><div class="column" style="width:50%;">
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb39"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb39-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> score <span class="op">=</span></span>
-<span id="cb39-2"><a href=""></a>    make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">95</span><span class="op">);</span></span>
-<span id="cb39-3"><a href=""></a><span class="cf">if</span> <span class="op">(!(</span>cin <span class="op">&gt;&gt;</span> <span class="op">*</span>score<span class="op">))</span> <span class="op">{</span></span>
-<span id="cb39-4"><a href=""></a>    <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
-<span id="cb39-5"><a href=""></a><span class="op">}</span></span>
-<span id="cb39-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>score <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</div></div>
-<!-- Slide 62 -->
-</section>
-<section id="summary-1" class="slide level2">
-<h2>Summary</h2>
-<ul>
-<li>Prefer <code>unique_ptr</code> for dynamic ownership and explicit ownership transfer.</li>
-<li>Use <code>shared_ptr</code> only for genuine shared lifetime.</li>
-<li>Use <code>weak_ptr</code> to observe shared storage without extending its lifetime.</li>
-</ul>
-<!-- Slide 63 -->
 </section></section>
 <section id="key-takeaways" class="title-slide slide level1 center">
 <h1>Key Takeaways</h1>
 <ul>
+<li>A real dynamic array is replaced on every change: allocate, copy, release, transfer ownership, then update the length.</li>
 <li>Raw ownership requires valid access, correct bounds, and exactly one matching release.</li>
-<li><code>unique_ptr</code> makes single ownership automatic; shared ownership requires deliberate use of <code>shared_ptr</code> and <code>weak_ptr</code>.</li>
-<li><code>unique_ptr&lt;Type[]&gt;</code> manages a heap array’s lifetime; <code>vector</code> is normally the safer resizable sequence.</li>
+<li>Leaks and dangling pointers are opposite failures: an allocation with no pointer, and a pointer with no allocation.</li>
 </ul>
-<!-- Slide 64 -->
+<!-- Slide 42 -->
 </section>
 
 <section id="next-time" class="title-slide slide level1 center">
 <h1>Next Time</h1>
 <ul>
+<li>Smart Pointers</li>
 <li>Structures</li>
 <li>Arrays of Structures</li>
 <li>Abstract Data Types — Part 1</li>
 </ul>
-<!-- Slide 65 -->
+<!-- Slide 43 -->
 </section>
 
 <section>
 <section id="appendix" class="title-slide slide level1 center">
 <h1>Appendix</h1>
-<!-- Slide 66 -->
+<!-- Slide 44 -->
 </section>
 <section id="pointer-errors-good-practices" class="slide level2">
 <h2>Pointer Errors: Good Practices</h2>
@@ -1270,7 +1337,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Keep owners distinct from borrowers.</li>
 <li>Test failure and early-return paths, not only the successful path.</li>
 </ul>
-<!-- Slide 67 -->
+<!-- Slide 45 -->
 </section>
 <section id="pointer-errors-common-mistakes" class="slide level2">
 <h2>Pointer Errors: Common Mistakes</h2>
@@ -1279,18 +1346,18 @@ Dr.&nbsp;Caleb Fowler
 <li>Nulling one alias and assuming every alias changed</li>
 <li>Confusing an observing alias with a second owner</li>
 </ul>
-<!-- Slide 68 -->
+<!-- Slide 46 -->
 </section>
 <section id="pointer-errors-more-examples" class="slide level2">
 <h2>Pointer Errors: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb40"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb40-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> owner <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">42</span><span class="op">};</span></span>
-<span id="cb40-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> observer <span class="op">=</span> owner<span class="op">;</span></span>
-<span id="cb40-3"><a href=""></a></span>
-<span id="cb40-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>observer <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb40-5"><a href=""></a><span class="kw">delete</span> owner<span class="op">;</span></span>
-<span id="cb40-6"><a href=""></a>owner <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
-<span id="cb40-7"><a href=""></a>observer <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 69 -->
+<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb19"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb19-1"><a href=""></a><span class="dt">int</span><span class="op">*</span> owner <span class="op">=</span> <span class="kw">new</span> <span class="dt">int</span><span class="op">{</span><span class="dv">42</span><span class="op">};</span></span>
+<span id="cb19-2"><a href=""></a><span class="dt">int</span><span class="op">*</span> observer <span class="op">=</span> owner<span class="op">;</span></span>
+<span id="cb19-3"><a href=""></a></span>
+<span id="cb19-4"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>observer <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
+<span id="cb19-5"><a href=""></a><span class="kw">delete</span> owner<span class="op">;</span></span>
+<span id="cb19-6"><a href=""></a>owner <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb19-7"><a href=""></a>observer <span class="op">=</span> <span class="kw">nullptr</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<!-- Slide 47 -->
 </section>
 <section id="pointer-errors-practice-problems" class="slide level2">
 <h2>Pointer Errors: Practice Problems</h2>
@@ -1299,7 +1366,7 @@ Dr.&nbsp;Caleb Fowler
 <li>Repair a loop that leaks one allocation per iteration.</li>
 <li>Rewrite an example so one pointer remains the clear owner.</li>
 </ol>
-<!-- Slide 70 -->
+<!-- Slide 48 -->
 </section>
 <section id="pointer-errors-ai-search-terms" class="slide level2">
 <h2>Pointer Errors: AI Search Terms</h2>
@@ -1309,7 +1376,7 @@ Dr.&nbsp;Caleb Fowler
 <li>AddressSanitizer C++ heap use after free</li>
 <li>LeakSanitizer C++ memory leaks</li>
 </ul>
-<!-- Slide 71 -->
+<!-- Slide 49 -->
 </section>
 <section id="pointer-errors-questions-for-reflection" class="slide level2">
 <h2>Pointer Errors: Questions for Reflection</h2>
@@ -1318,64 +1385,7 @@ Dr.&nbsp;Caleb Fowler
 <li>How are a leak and a dangling pointer opposites?</li>
 <li>Why does aliasing complicate cleanup?</li>
 </ul>
-<!-- Slide 72 -->
-</section>
-<section id="smart-pointers-good-practices" class="slide level2">
-<h2>Smart Pointers: Good Practices</h2>
-<ul>
-<li>Prefer <code>make_unique</code> and single ownership by default.</li>
-<li>Transfer <code>unique_ptr</code> ownership explicitly with <code>move</code>.</li>
-<li>Use <code>shared_ptr</code> only when multiple owners are part of the design.</li>
-</ul>
-<!-- Slide 73 -->
-</section>
-<section id="smart-pointers-common-mistakes" class="slide level2">
-<h2>Smart Pointers: Common Mistakes</h2>
-<ul>
-<li>Dereferencing an empty or moved-from smart pointer</li>
-<li>Copying a <code>unique_ptr</code> instead of transferring it with <code>move</code></li>
-<li>Using <code>release()</code> without immediately establishing a new owner</li>
-</ul>
-<!-- Slide 74 -->
-</section>
-<section id="smart-pointers-more-examples" class="slide level2">
-<h2>Smart Pointers: More Examples</h2>
-<div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb41"><pre class="sourceCode numberSource cpp number-lines code-with-copy"><code class="sourceCode cpp"><span id="cb41-1"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> first <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">10</span><span class="op">);</span></span>
-<span id="cb41-2"><a href=""></a>unique_ptr<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;</span> second <span class="op">=</span> make_unique<span class="op">&lt;</span><span class="dt">int</span><span class="op">&gt;(</span><span class="dv">20</span><span class="op">);</span></span>
-<span id="cb41-3"><a href=""></a></span>
-<span id="cb41-4"><a href=""></a>second <span class="op">=</span> move<span class="op">(</span>first<span class="op">);</span></span>
-<span id="cb41-5"><a href=""></a></span>
-<span id="cb41-6"><a href=""></a>cout <span class="op">&lt;&lt;</span> <span class="op">*</span>second <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span>
-<span id="cb41-7"><a href=""></a>cout <span class="op">&lt;&lt;</span> boolalpha <span class="op">&lt;&lt;</span> <span class="kw">static_cast</span><span class="op">&lt;</span><span class="dt">bool</span><span class="op">&gt;(</span>first<span class="op">)</span> <span class="op">&lt;&lt;</span> <span class="st">"</span><span class="sc">\n</span><span class="st">"</span><span class="op">;</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-<!-- Slide 75 -->
-</section>
-<section id="smart-pointers-practice-problems" class="slide level2">
-<h2>Smart Pointers: Practice Problems</h2>
-<ol type="1">
-<li>Rewrite a raw scalar allocation using <code>make_unique</code>.</li>
-<li>Trace two <code>shared_ptr</code> copies and record the count after each scope ends.</li>
-<li>Choose an ownership type for three short program designs.</li>
-</ol>
-<!-- Slide 76 -->
-</section>
-<section id="smart-pointers-ai-search-terms" class="slide level2">
-<h2>Smart Pointers: AI Search Terms</h2>
-<ul>
-<li>C++ RAII unique_ptr ownership</li>
-<li>C++ move unique_ptr function parameter</li>
-<li>C++ shared_ptr reference count weak_ptr cycle</li>
-<li>C++ smart pointer custom deleter</li>
-</ul>
-<!-- Slide 77 -->
-</section>
-<section id="smart-pointers-questions-for-reflection" class="slide level2">
-<h2>Smart Pointers: Questions for Reflection</h2>
-<ul>
-<li>What guarantee does <code>unique_ptr</code> add that a raw pointer lacks?</li>
-<li>When is shared ownership genuinely necessary?</li>
-<li>Why must <code>weak_ptr</code> be locked before access?</li>
-</ul>
-<!-- Slide 78 -->
+<!-- Slide 50 -->
 
 </section></section>
     </div>
