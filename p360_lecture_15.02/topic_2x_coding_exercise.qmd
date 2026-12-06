@@ -1,0 +1,109 @@
+<!-- Topic 2x: Coding Exercise: Struct Skills (follows Arrays of Structures) -->
+<!-- Slides 66–70 -->
+
+# Coding Exercise: Struct Skills
+
+::: notes
+Slides 66–70
+
+About 20 minutes: build 15, Break It 5. Shortened Dec 6 so students can finish: no keyboard input, five skills, three Break It changes. Hand out `cpp/book_struct_exercise_starter.cpp`: `showBook` is written (commented out until the structures exist), and TODO 1–7 walk through one skill at a time. Students write two functions, `applyDiscount` and `totalPrice`. Solution: `cpp/book_struct_exercise.cpp`, clean under AddressSanitizer. The domain (books) is deliberately unlike the final project.
+:::
+
+<!-- Slide 66 -->
+
+## Build It: One Book, Five Skills {.smaller}
+
+Define `struct Date` (month, day, year; defaults 1, 1, 2000) and `struct Book` (title, author, `int pages = 0`, `double price = 0.0`, `Date published`). Then:
+
+| # | Skill | Do this |
+|---|---|---|
+| 1 | Default values | `Book blank;` and show it |
+| 2 | Aggregate initialization | `Book favorite{"The Lighthouse Keeper", "Mara Quinn", 312, 14.99, {4, 9, 2019}};` and show it |
+| 3 | Change through a reference | `void applyDiscount(Book& book, double percent)`; discount `favorite` by 20% |
+| 4 | Pointer to a structure | `Book* current = &favorite;` then `current->pages += 12;` |
+| 5 | Array of structures | `Book shelf[3]`; display each title and price; `double totalPrice(const Book shelf[], int count)` |
+
+::: notes
+Each row maps to slides students just saw: "Default Values Protect New Records," "Aggregate Initialization" and "Structures Can Contain Structures," "Modifying through a Reference," "Pointers to Structures," and "Passing an Array of Structures." Fast finishers: write `Book readBook()` that reads a book from the keyboard (watch `getline` after `cin >>`), or a function that returns the index of the most expensive book.
+:::
+
+<!-- Slide 67 -->
+
+---
+
+## Sample Run {.smaller}
+
+:::: {.columns}
+
+::: {.column width="50%"}
+```text
+A blank book:
+  Title:
+  Author:
+  Pages:     0
+  Price:     $0.00
+  Published: 1/1/2000
+
+Favorite:
+  Title:     The Lighthouse Keeper
+  Author:    Mara Quinn
+  Pages:     312
+  Price:     $14.99
+  Published: 4/9/2019
+```
+:::
+
+::: {.column width="50%"}
+```text
+After a 20% discount: $11.99
+The Lighthouse Keeper now has 324 pages.
+
+Shelf:
+  The Lighthouse Keeper ($11.99)
+  River Clock ($9.50)
+  Field Notes ($4.25)
+Shelf total: $25.74
+```
+:::
+
+::::
+
+::: notes
+The solution's complete output. The program reads no input.
+:::
+
+<!-- Slide 68 -->
+
+---
+
+## Break It {.smaller}
+
+Make **one** change at a time. **Predict** what will happen, then compile with `-Wall -Wextra` and run. Undo the change before the next one.
+
+| # | Change |
+|---|---|
+| 1 | Change `applyDiscount` (prototype and definition) to take `Book book` instead of `Book& book` |
+| 2 | Change `current->pages += 12;` to `current.pages += 12;` |
+| 3 | In `struct Book`, remove the `= 0` and `= 0.0` defaults from `pages` and `price` |
+
+- For each change: Does it compile, and what does the message say? Does it run? Is the output right?
+
+::: notes
+About 5 minutes. Results on the next slide were tested with g++ -Wall -Wextra on Linux; Apple clang words its messages differently.
+:::
+
+<!-- Slide 69 -->
+
+---
+
+## Break It: Answers to Slide 69 {.smaller}
+
+| # | What happened | Why |
+|---|---|---|
+| 1 | Compiles with no warning; the price stays $14.99 and the shelf total becomes $28.74 | Pass by value discounts a copy, and the copy is destroyed when the function returns |
+| 2 | Compile error: `current` is of pointer type `Book*` (maybe you meant to use `->`?) | `current->pages` means `(*current).pages` |
+| 3 | Compiles with no warning; the blank book's page count is garbage and changes from run to run (it can even print `0`) | Without defaults, `Book blank;` leaves `pages` and `price` uninitialized. Output that happens to look right is the danger |
+
+- Loud: 2. Silent: 1 and 3, the ones that need testing
+
+<!-- Slide 70 -->

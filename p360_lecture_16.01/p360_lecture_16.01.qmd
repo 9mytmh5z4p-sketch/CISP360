@@ -3,24 +3,22 @@
 ::: {.incremental}
 + **Smart Pointers**
 + **Structures**
-+ **Coding Lab: Rooms as Structures**
++ **Arrays of Structures**
++ **Coding Exercise: Struct Skills**
 :::
 
 ::: notes
-Recall `unique_ptr` and automatic cleanup, and structures: one variable that groups related members, `.` on a variable and `->` on a pointer, and default member values. The rooms lab linked three structures with pointers; today's arrays of structures store many records in one indexed collection, which is what the final project's rooms need.
+Recall `unique_ptr` and automatic cleanup, and structures: one variable that groups related members, `.` on a variable and `->` on a pointer, and default member values. Arrays of structures stored many records in one indexed collection, and the struct skills exercise practiced each structure operation. Today asks what a type should promise, then builds classes that keep that promise.
 :::
 
 <!-- Slide 2 -->
 
 # Today's Agenda
 
-- Arrays of Structures
-- Abstract Data Types — Part 1
+- Abstract Data Types
 - Object-Oriented Programming
 - Introduction to Classes
-- Creating and Using Objects
 - Defining Member Functions
-- Fill In the Missing Code
 
 ::: notes
 
@@ -28,137 +26,61 @@ Recall `unique_ptr` and automatic cleanup, and structures: one variable that gro
 
 <!-- Slide 3 -->
 
-{{< include topic_0a_arrays_of_structures.qmd >}}
 {{< include topic_0b_abstract_data_types.qmd >}}
 {{< include topic_1_oop_paradigm.qmd >}}
 {{< include topic_2_intro_classes.qmd >}}
-{{< include topic_3_creating_objects.qmd >}}
 {{< include topic_4_member_functions.qmd >}}
 {{< include topic_6_fill_in_the_code.qmd >}}
 # Key Takeaways
 
-- Arrays of structures keep each record intact through searching, sorting, storage, and resizing
 - An ADT is defined by values, operations, and contracts rather than one representation
-- A class groups private data and public behavior under one user-defined type name
-- Outside code interacts only through the public interface — the class owns its data
-- Member functions defined outside the class use `ClassName::method()` syntax
-- Accessors (`const`) read private data; mutators (setters) modify it and can validate before storing
+- A class is the blueprint; each object is one instance with its own data
+- Private data and public member functions let a class enforce an ADT's boundary
+- Without constructors, give every data member a default value so each object starts valid
+- Accessors (`const`) read private data; mutators validate before storing and can report a rejection
 
-<!-- Slide 104 -->
+<!-- Slide 44 -->
 
 # Next Time
 
-- Constructors: default, parameterized, and overloaded
-- Destructors
+- Finals week: December 11–17
+- Final Programming Assignment due December 17
 
 ::: notes
-Next lecture (16.02): constructors and destructors, which let a class guarantee a valid starting state and clean up after itself.
+This is the last lecture of the semester. Point students to the final project: today's ADT and class ideas are optional ways to organize their game, not requirements. Constructors and destructors (the former 16.02) are not taught this semester.
 :::
 
-<!-- Slide 105 -->
+<!-- Slide 45 -->
 
 # Appendix
 
-<!-- Slide 106 -->
+<!-- Slide 46 -->
 
 ---
 
-## Arrays of Structures: Good Practices
-
-- Keep capacity and logical size as separate values.
-- Search by stable identifiers rather than display names.
-- Swap or shift complete records instead of coordinating individual members.
-- Use `const Employee&` in range-based loops that only read.
-
-<!-- Slide 107 -->
-
----
-
-## Arrays of Structures: Common Mistakes
-
-- Writing `staff.name[i]` instead of `staff[i].name`
-- Traversing to capacity when only `count` records are valid
-- Tracking a maximum value but losing the record index
-- Updating `count` before confirming an append or removal succeeded
-
-<!-- Slide 108 -->
-
----
-
-## Arrays of Structures: More Examples
-
-```cpp
-struct City {
-    string name;
-    int population;
-};
-
-City cities[] {
-    {"Sacramento", 526384},
-    {"Roseville", 154817}
-};
-```
-
-<!-- Slide 109 -->
-
----
-
-## Arrays of Structures: Practice Problems
-
-1. Find the least expensive product in an inventory array.
-2. Sort students by grade while keeping names attached.
-3. Remove a record by ID while preserving a packed valid range.
-4. Resize a dynamic array of records and append one new record.
-
-<!-- Slide 110 -->
-
----
-
-## Arrays of Structures: AI Search Terms
-
-- C++ array of structs
-- C++ search array of records
-- C++ sort structs by member
-- C++ logical size versus capacity
-- C++ range for const reference struct
-
-<!-- Slide 111 -->
-
----
-
-## Arrays of Structures: Questions for Reflection
-
-- Why is an index often more useful than a copied search result?
-- What invariant does a packed pseudodynamic record array maintain?
-- When would `vector<Employee>` be preferable to a dynamic array?
-
-<!-- Slide 112 -->
-
----
-
-## Abstract Data Types — Part 1: Good Practices
+## Abstract Data Types: Good Practices
 
 - Define the values and operations before choosing representation.
 - State invariants and failure behavior explicitly.
 - Keep client code dependent on operations rather than members.
 - Treat representation choices as replaceable decisions.
 
-<!-- Slide 113 -->
+<!-- Slide 47 -->
 
 ---
 
-## Abstract Data Types — Part 1: Common Mistakes
+## Abstract Data Types: Common Mistakes
 
 - Treating ADT as another name for `class`
 - Confusing a data structure with the behavior it implements
 - Omitting failure behavior from an operation’s contract
 - Calling members private without identifying the invariant being protected
 
-<!-- Slide 114 -->
+<!-- Slide 48 -->
 
 ---
 
-## Abstract Data Types — Part 1: More Examples
+## Abstract Data Types: More Examples
 
 | ADT | Possible Operations | Possible Representation |
 |---|---|---|
@@ -166,22 +88,22 @@ City cities[] {
 | Set | insert, erase, contains | Array or tree |
 | Date | advance, compare, format | Three integers or day count |
 
-<!-- Slide 115 -->
+<!-- Slide 49 -->
 
 ---
 
-## Abstract Data Types — Part 1: Practice Problems
+## Abstract Data Types: Practice Problems
 
 1. Specify the values and operations of a `BankAccount` ADT.
 2. State an invariant for a bounded stack.
 3. Write preconditions and postconditions for `withdraw`.
 4. Propose two representations for a date and compare their tradeoffs.
 
-<!-- Slide 116 -->
+<!-- Slide 50 -->
 
 ---
 
-## Abstract Data Types — Part 1: AI Search Terms
+## Abstract Data Types: AI Search Terms
 
 - abstract data type values operations
 - ADT versus data structure
@@ -189,161 +111,99 @@ City cities[] {
 - precondition postcondition contract
 - abstraction versus encapsulation
 
-<!-- Slide 117 -->
+<!-- Slide 51 -->
 
 ---
 
-## Abstract Data Types — Part 1: Questions for Reflection
+## Abstract Data Types: Questions for Reflection
 
 - What should clients know about a type, and what should remain replaceable?
 - Why does observable behavior matter more than source-code secrecy?
 - Which limitation of public structures will classes address next?
 
-<!-- Slide 118 -->
+<!-- Slide 52 -->
 
 ---
 
-## Object-Oriented Programming: Good Practices
+## Abstract Data Types — More: A Type Answers Two Questions
 
-<!-- Slide 119 -->
+1. What values can exist?
+2. What operations can be performed on those values?
 
----
++ Representation is one possible way to support those answers.
 
-## Object-Oriented Programming: Common Mistakes
-
-<!-- Slide 120 -->
-
----
-
-## Object-Oriented Programming: More Examples
-
-<!-- Slide 121 -->
+<!-- Slide 53 -->
 
 ---
 
-## Object-Oriented Programming: Practice Problems
+## Abstract Data Types — More: ADT Is Not C++ Syntax
 
-<!-- Slide 122 -->
++ `struct` and `class` are C++ language mechanisms.
++ Arrays and vectors are storage mechanisms.
++ An ADT is a design description that can have multiple implementations.
++ A data structure implements storage; an ADT specifies behavior.
 
----
-
-## Object-Oriented Programming: AI Search Terms
-
-<!-- Slide 123 -->
-
----
-
-## Object-Oriented Programming: Questions for Reflection
-
-<!-- Slide 124 -->
+<!-- Slide 54 -->
 
 ---
 
-## Introduction to Classes: Good Practices
+## Abstract Data Types — More: A Stack as an ADT
 
-<!-- Slide 125 -->
++ `push` adds one value to the top.
++ `pop` removes the top value.
++ `top` observes the top value.
++ `isEmpty` reports whether a top value exists.
 
----
-
-## Introduction to Classes: Common Mistakes
-
-<!-- Slide 126 -->
-
----
-
-## Introduction to Classes: More Examples
-
-<!-- Slide 127 -->
+<!-- Slide 55 -->
 
 ---
 
-## Introduction to Classes: Practice Problems
+## Abstract Data Types — More: Same ADT, Different Implementations
 
-<!-- Slide 128 -->
+```cpp
+struct ArrayStack {
+    int values[100];
+    int size = 0;
+};
 
----
+struct VectorStack {
+    vector<int> values;
+};
+```
 
-## Introduction to Classes: AI Search Terms
++ Both can provide the same stack behavior.
 
-<!-- Slide 129 -->
-
----
-
-## Introduction to Classes: Questions for Reflection
-
-<!-- Slide 130 -->
-
----
-
-## Creating and Using Objects: Good Practices
-
-<!-- Slide 131 -->
+<!-- Slide 56 -->
 
 ---
 
-## Creating and Using Objects: Common Mistakes
+## Abstract Data Types — More: What We Can Do Before Classes
 
-<!-- Slide 132 -->
++ Give operations clear names and contracts.
++ Validate proposed state transitions.
++ Minimize direct member access in client code.
++ State invariants beside the type definition.
 
----
-
-## Creating and Using Objects: More Examples
-
-<!-- Slide 133 -->
-
----
-
-## Creating and Using Objects: Practice Problems
-
-<!-- Slide 134 -->
+<!-- Slide 57 -->
 
 ---
 
-## Creating and Using Objects: AI Search Terms
+## Abstract Data Types — More: You Already Use ADTs
 
-<!-- Slide 135 -->
++ `string` provides text operations without exposing its character storage strategy.
++ `vector` provides indexed, resizable sequence behavior.
++ Streams provide formatted input and output without exposing device details.
 
----
-
-## Creating and Using Objects: Questions for Reflection
-
-<!-- Slide 136 -->
+<!-- Slide 58 -->
 
 ---
 
-## Defining Member Functions: Good Practices
+## Abstract Data Types — More: Abstract Data Types Summary
 
-<!-- Slide 137 -->
++ An ADT is defined by its values, operations, and contracts.
++ Structures and free functions can model an ADT but cannot enforce its boundary.
++ Classes, next in today's lecture, protect representation and valid state.
 
----
-
-## Defining Member Functions: Common Mistakes
-
-<!-- Slide 138 -->
-
----
-
-## Defining Member Functions: More Examples
-
-<!-- Slide 139 -->
-
----
-
-## Defining Member Functions: Practice Problems
-
-<!-- Slide 140 -->
-
----
-
-## Defining Member Functions: AI Search Terms
-
-<!-- Slide 141 -->
-
----
-
-## Defining Member Functions: Questions for Reflection
+<!-- Slide 59 -->
 
 
-<!-- Arrays of Objects moved to p360_lecture_17.01 -->
-
-<!-- Slide 142 -->

@@ -1,4 +1,4 @@
-// dynamic_array_menu.cpp -- Coding Lab: A Real Dynamic Array (Lecture 15.01)
+// dynamic_array_menu.cpp -- Coding Exercise: A Real Dynamic Array (Lecture 15.01)
 //
 // Solution: a menu adds one element to the end or the front, or removes the
 // last element. Every change

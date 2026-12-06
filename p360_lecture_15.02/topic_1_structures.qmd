@@ -1,18 +1,88 @@
 <!-- Topic 1: Structures -->
-<!-- Slides 40–70 -->
+<!-- Slides 17–44 -->
 
 # Structures
-<!-- Slide 40 -->
+<!-- Slide 17 -->
 
 ## One Employee, Three Variables {.smaller}
 
-+ What keeps an ID, name, and hourly rate together as one employee?
+```{.cpp}
+// 7-x1.cpp -- Struct problem
+#include <iostream>
+#include <string>
+using namespace std;
+
+int main()
+{
+    int     employeeID = 23224;
+    string  name = "Pat Smith";
+    double  payRate = 16.77;
+
+    // we have 15 employees
+    // how do we keep track of this data?
+
+    return 0;
+}
+```
+
++ What keeps an ID, name, and pay rate together as one employee?
 
 ::: notes
-Slides 40–70
+Slides 17–44
+
+Program `cpp/7-x1.cpp`. Three separate variables describe one employee; nothing in the code says they belong together. Ask the comment's question out loud before the next slide. The program calls the field `payRate`; the structure on the coming slides calls it `hourlyRate`. Same idea, so point out the rename.
 :::
 
-<!-- Slide 41 -->
+<!-- Slide 18 -->
+
+---
+
+## Fifteen Employees, Three Parallel Arrays {.smaller}
+
+:::: {.columns}
+
+::: {.column width="58%"}
+```{.cpp}
+// 7-x2.cpp -- Struct problem
+#include <iostream>
+#include <string>
+using namespace std;
+
+int main()
+{
+    int     employeeID = 23224;
+    string  name = "Pat Smith";
+    double  payRate = 16.77;
+
+    int lotsEmpID[15] = {0};
+    string lotsName[15];
+    double lotsPayRate[15];
+
+    // loop to initialize
+
+    // loop to transform
+
+    // loop to display
+
+    return 0;
+}
+```
+:::
+
+::: {.column width="42%"}
+- This is 12.01's parallel-array answer
+- Index `i` must mean the same employee in all three arrays
+- Every function needs all three arrays and the size
+- Sorting must swap three arrays together, or the records scramble
+:::
+
+::::
+
+::: notes
+Program `cpp/7-x2.cpp`. Ask what the three loops would need to do, and what goes wrong if one swap in a sort is forgotten (an ID ends up with someone else's name and pay). That fragility is the problem a structure solves.
+:::
+
+<!-- Slide 19 -->
 
 ---
 
@@ -22,20 +92,18 @@ Slides 40–70
 + A record treats those related pieces as one value.
 + Copying or moving the record keeps the pieces together.
 
-<!-- Slide 42 -->
+<!-- Slide 20 -->
 
 ---
 
-## Generic Structure Syntax
+## When Should Data Become a Structure?
 
-```cpp
-struct TypeName {
-    DataType memberName;
-    DataType memberName;
-};
-```
++ The values describe one entity.
++ The values move through functions together.
++ Copying one value should copy the complete record.
++ An array cannot represent the fields because their types differ.
 
-<!-- Slide 43 -->
+<!-- Slide 21 -->
 
 ---
 
@@ -53,24 +121,7 @@ struct Employee {
 Label the keyword, new type name, member declarations, braces, and required semicolon.
 :::
 
-<!-- Slide 44 -->
-
----
-
-## A Definition Does Not Create an Employee
-
-```cpp
-struct Employee {
-    int employeeID;
-    string name;
-    double hourlyRate;
-};
-
-Employee manager;
-Employee assistant;
-```
-
-<!-- Slide 45 -->
+<!-- Slide 22 -->
 
 ---
 
@@ -88,27 +139,16 @@ struct Employee {
 };
 
 int main() {
-    Employee worker;
-    cout << sizeof(worker) << '\n';
+    Employee manager;      // the definition above created no employee;
+    Employee assistant;    // each declaration creates one
     return 0;
 }
 ```
 
-<!-- Slide 46 -->
++ A structure definition creates a type, like a blueprint. Declaring a variable of that type creates a record.
++ Define the type above `main` and above any prototype that uses it.
 
----
-
-## Accessing Members
-
-```cpp
-Employee worker {104, "Ana Ruiz", 27.50};
-
-cout << worker.employeeID << '\n';
-cout << worker.name << '\n';
-cout << worker.hourlyRate << '\n';
-```
-
-<!-- Slide 47 -->
+<!-- Slide 23 -->
 
 ---
 
@@ -122,7 +162,7 @@ worker.name = "Ana Ruiz";
 worker.hourlyRate = 27.50;
 ```
 
-<!-- Slide 48 -->
+<!-- Slide 24 -->
 
 ---
 
@@ -146,7 +186,7 @@ int main() {
 }
 ```
 
-<!-- Slide 49 -->
+<!-- Slide 25 -->
 
 ---
 
@@ -159,7 +199,7 @@ Employee second {205, "Ben Lee", 31.25};
 
 + Values correspond to members in declaration order.
 
-<!-- Slide 50 -->
+<!-- Slide 26 -->
 
 ---
 
@@ -176,7 +216,28 @@ Measurement reading {7, 21};
 
 + What values and types will the two members receive?
 
-<!-- Slide 51 -->
+::: notes
+Answer: `temperature` becomes `7.0` (the `int` 7 converts to `double`) and `sampleNumber` becomes `21`. The values match the members in order, not by meaning; swapping them would put 21 in `temperature`.
+:::
+
+<!-- Slide 27 -->
+
+---
+
+## Default Values Protect New Records
+
+```cpp
+struct Employee {
+    int employeeID = 0;
+    string name = "Unknown";
+    double hourlyRate = 0.0;
+};
+
+Employee worker;
+cout << worker.name << '\n';
+```
+
+<!-- Slide 28 -->
 
 ---
 
@@ -187,10 +248,49 @@ Employee unknown {};
 Employee intern {301, "Kai"};
 ```
 
-+ Omitted numeric members are value-initialized to zero.
++ A member left out of the braces gets its default member value if it has one.
++ Otherwise it is value-initialized: numbers become `0` and strings become empty.
 + `{}` value-initializes every member.
 
-<!-- Slide 52 -->
+<!-- Slide 29 -->
+
+---
+
+## Accessing Members
+
+```cpp
+Employee worker {104, "Ana Ruiz", 27.50};
+
+cout << worker.employeeID << '\n';
+cout << worker.name << '\n';
+cout << worker.hourlyRate << '\n';
+```
+
+<!-- Slide 30 -->
+
+---
+
+## Where Should the Definition Go?
+
+```cpp
+struct Employee {
+    int employeeID;
+    string name;
+    double hourlyRate;
+};
+
+void printEmployee(const Employee& worker);
+
+int main() {
+    Employee worker {};
+    printEmployee(worker);
+    return 0;
+}
+```
+
++ Define the type before prototypes that use it.
+
+<!-- Slide 31 -->
 
 ---
 
@@ -206,15 +306,14 @@ cout << original.hourlyRate << '\n';
 cout << copy.hourlyRate << '\n';
 ```
 
-<!-- Slide 53 -->
+<!-- Slide 32 -->
 
 ---
 
 ## Comparing Structures
 
 ```cpp
-bool sameEmployee(const Employee& left,
-                  const Employee& right);
+// if (left == right)   // does not compile: structures have no built-in ==
 
 bool sameEmployee(const Employee& left,
                   const Employee& right) {
@@ -222,9 +321,9 @@ bool sameEmployee(const Employee& left,
 }
 ```
 
-+ Decide which members define equality for the program.
++ `==` does not work on two structures. Decide which members define equality for the program, and compare those.
 
-<!-- Slide 54 -->
+<!-- Slide 33 -->
 
 ---
 
@@ -244,7 +343,7 @@ cout << worker.hourlyRate << '\n';
 Trace the independent parameter copy.
 :::
 
-<!-- Slide 55 -->
+<!-- Slide 34 -->
 
 ---
 
@@ -260,7 +359,7 @@ void printEmployee(const Employee& worker) {
 
 + Use a `const` reference when a function only reads a record.
 
-<!-- Slide 56 -->
+<!-- Slide 35 -->
 
 ---
 
@@ -276,7 +375,7 @@ giveRaise(worker, 2.00);
 cout << worker.hourlyRate << '\n';
 ```
 
-<!-- Slide 57 -->
+<!-- Slide 36 -->
 
 ---
 
@@ -300,7 +399,7 @@ Employee readEmployee() {
 }
 ```
 
-<!-- Slide 58 -->
+<!-- Slide 37 -->
 
 ---
 
@@ -319,14 +418,47 @@ struct Employee {
     Date hireDate;
 };
 
-cout << worker.hireDate.year << '\n';
+Employee worker {104, "Ana", {3, 1, 2024}};   // inner braces fill the Date
+cout << worker.hireDate.year << '\n';         // 2024
 ```
 
-<!-- Slide 59 -->
+<!-- Slide 38 -->
 
 ---
 
-## A Complete Employee Program
+## Structures Can Contain Arrays
+
+```cpp
+struct Student {
+    string name;
+    int scores[3] {};
+};
+
+Student student {"Mina", {88, 91, 95}};
+cout << student.scores[1] << '\n';
+```
+
+<!-- Slide 39 -->
+
+---
+
+## Pointers to Structures
+
+```cpp
+Employee worker {104, "Ana Ruiz", 27.50};
+Employee* workerPtr = &worker;
+
+cout << (*workerPtr).name << '\n';
+cout << workerPtr->name << '\n';
+
+workerPtr->hourlyRate += 2.00;
+```
+
+<!-- Slide 40 -->
+
+---
+
+## A Complete Employee Program (1 of 2): main
 
 ```cpp
 #include <iostream>
@@ -351,11 +483,11 @@ int main() {
 }
 ```
 
-<!-- Slide 60 -->
+<!-- Slide 41 -->
 
 ---
 
-## A Complete Employee Program
+## A Complete Employee Program (2 of 2): Definitions
 
 ```cpp
 Employee makeEmployee(int id, string name, double rate) {
@@ -374,120 +506,7 @@ void printEmployee(const Employee& worker) {
 }
 ```
 
-<!-- Slide 61 -->
-
----
-
-## How Much Memory Does a Structure Use?
-
-```cpp
-struct Sample {
-    char code;
-    int reading;
-};
-
-cout << sizeof(char) + sizeof(int) << '\n';
-cout << sizeof(Sample) << '\n';
-```
-
-+ Predict both outputs before running the program.
-
-<!-- Slide 62 -->
-
----
-
-## Padding and Alignment
-
-+ Members may need addresses aligned for efficient access.
-+ The compiler may insert unused padding bytes.
-+ `sizeof(StructType)` includes padding.
-+ Member order can change the structure’s size.
-
-<!-- Slide 63 -->
-
----
-
-## When Should Data Become a Structure?
-
-+ The values describe one entity.
-+ The values move through functions together.
-+ Copying one value should copy the complete record.
-+ An array cannot represent the fields because their types differ.
-
-<!-- Slide 64 -->
-
----
-
-## Where Should the Definition Go?
-
-```cpp
-struct Employee {
-    int employeeID;
-    string name;
-    double hourlyRate;
-};
-
-void printEmployee(const Employee& worker);
-
-int main() {
-    Employee worker {};
-    printEmployee(worker);
-    return 0;
-}
-```
-
-+ Define the type before prototypes that use it.
-
-<!-- Slide 65 -->
-
----
-
-## Default Values Protect New Records
-
-```cpp
-struct Employee {
-    int employeeID = 0;
-    string name = "Unknown";
-    double hourlyRate = 0.0;
-};
-
-Employee worker;
-cout << worker.name << '\n';
-```
-
-<!-- Slide 66 -->
-
----
-
-## Structures Can Contain Arrays
-
-```cpp
-struct Student {
-    string name;
-    int scores[3] {};
-};
-
-Student student {"Mina", {88, 91, 95}};
-cout << student.scores[1] << '\n';
-```
-
-<!-- Slide 67 -->
-
----
-
-## Pointers to Structures
-
-```cpp
-Employee worker {104, "Ana Ruiz", 27.50};
-Employee* workerPtr = &worker;
-
-cout << (*workerPtr).name << '\n';
-cout << workerPtr->name << '\n';
-
-workerPtr->hourlyRate += 2.00;
-```
-
-<!-- Slide 68 -->
+<!-- Slide 42 -->
 
 ---
 
@@ -504,7 +523,7 @@ worker.hourlyRate = -500.00;
 + Public members allow every part of the program to create invalid states.
 + This limitation motivates abstract data types and classes.
 
-<!-- Slide 69 -->
+<!-- Slide 43 -->
 
 ---
 
@@ -514,4 +533,4 @@ worker.hourlyRate = -500.00;
 + Dot notation selects a member; whole-record assignment copies every member.
 + Choose value, `const` reference, or reference parameters according to the function’s purpose.
 
-<!-- Slide 70 -->
+<!-- Slide 44 -->

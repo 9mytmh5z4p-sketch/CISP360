@@ -1,60 +1,31 @@
 <!-- Topic 4: Defining Member Functions -->
-<!-- Slides 92–99 -->
+<!-- Slides 33–39 -->
 
 # Defining Member Functions
-
-<!-- Slide 92 -->
-
----
-
-## What is a method? {.smaller}
-
-+ A **method** is a function that belongs to a class — it is always called on an object and has direct access to all of the class's private members.
-+ Methods define what an object can *do*; data members define what an object *knows*.
-+ Syntax: `object.methodName(arguments)` — the dot ties the call to a specific object instance.
-
-<!-- Slide 93 -->
-
----
+<!-- Slide 33 -->
 
 ## Inline or outside the class? {.smaller}
 
-+ **Inline**: the function body is written *inside* the class definition — compact, good for short functions.
-+ **Outside**: the class lists a *prototype* only; the body is defined below using `ClassName::methodName()`.
++ A **member function** belongs to a class, is called on one object (`object.functionName()`), and can use that class's private members.
++ **Inline:** the body is written inside the class definition. Compact; good for short functions.
++ **Outside:** the class lists a prototype only, and the body is defined below with `ClassName::functionName()`.
 
 ::: notes
-Slides 92–99
-Both forms compile and run identically — this is a style and organization choice. Small getters and setters are typically inline. Longer methods are defined outside to keep the class definition readable as an interface summary.
+Slides 33–39
+
+Both forms compile and run identically; this is a style choice. Short getters and setters are usually inline. Longer member functions are defined outside, which keeps the class definition readable as an interface and matches the course rule of prototypes above, definitions below.
 :::
 
-<!-- Slide 94 -->
-
----
-
-## Inline definition {.smaller}
-
-```{.cpp}
-class StopLight {
-private:
-    bool isPowered = false;
-public:
-    bool getState() const { return isPowered; }  // inline — body here
-    void powerOn();                              // prototype only
-    void powerOff();                             // prototype only
-};
-```
-
-::: notes
-getState() is short enough to live inline. powerOn() and powerOff() are declared with prototypes — their bodies will be written outside. The class definition now reads like a clean public interface.
-:::
-
-<!-- Slide 95 -->
+<!-- Slide 34 -->
 
 ---
 
 ## Outside definition {.smaller}
 
 ```{.cpp}
+#include <iostream>
+using namespace std;
+
 class StopLight {
 private:
     bool isPowered = false;
@@ -86,7 +57,7 @@ int main() {
 The :: is the scope resolution operator. It tells the compiler which class this function belongs to. Without it, powerOn() would be a free function, not a member — and it wouldn't have access to isPowered.
 :::
 
-<!-- Slide 96 -->
+<!-- Slide 35 -->
 
 ---
 
@@ -101,7 +72,7 @@ public:  double getDegrees() const  { return degrees; }
 };
 
 class Person {
-private: string name;
+private: string name = "Unknown";
 public:  string getName()   const   { return name; }
 };
 
@@ -114,54 +85,99 @@ public:  int  getCount()    const   { return count; }
 class BankAccount {
 private: double balance = 0.0;
 public:  double getBalance() const  { return balance; }
-         bool   isOverdrawn() const { return balance < 0.0; }
+         bool   hasFunds()   const  { return balance > 0.0; }
 };
 ```
 
-<!-- Slide 97 -->
+<!-- Slide 36 -->
 
 ---
 
 ## Mutators (setters) {.smaller}
 
-A mutator modifies a private member. Setters can validate before storing — this is the value of keeping data private.
+A mutator changes a private member. A setter can validate before storing, and report a rejection, which is the payoff for keeping data private.
 
 ```{.cpp}
-class Temperature {
-private: double degrees = 0.0;
-public:  void setDegrees(double d)  { degrees = d; }              // simple assign
-};
-
 class Person {
-private: string name;
+private: string name = "Unknown";
 public:  void setName(string n)     { name = n.empty() ? "Unknown" : n; }
 };
 
 class Counter {
 private: int count = 0;
-public:  void increment()           { count++; }                  // no parameter needed
+public:  void setCount(int c)       { if (c >= 0) count = c; }   // reject negatives
+         void increment()           { count++; }  // mutators need not be setters
          void reset()               { count = 0; }
-         void setCount(int c)       { if (c >= 0) count = c; }   // reject negatives
 };
 
 class BankAccount {
 private: double balance = 0.0;
-public:  void deposit(double amt)   { if (amt > 0) balance += amt; }
-         void withdraw(double amt)  { if (amt > 0 && amt <= balance) balance -= amt; }
+public:  bool deposit(double amt)   { if (amt <= 0) return false;
+                                      balance += amt; return true; }
+         bool withdraw(double amt)  { if (amt <= 0 || amt > balance) return false;
+                                      balance -= amt; return true; }
 };
 ```
 
 ::: notes
-Key distinction: the setter decides whether to accept a value — the caller cannot write directly to balance or count, so garbage data can't slip in. This is the payoff for keeping members private.
+The setter decides whether to accept a value; the caller cannot write directly to `balance` or `count`. Returning `bool` makes the failure behavior part of the contract, as the ADT topic required: the caller can tell a rejected withdrawal from a successful one.
 :::
 
-<!-- Slide 98 -->
+<!-- Slide 37 -->
 
 ---
 
-## Summary {.smaller}
+## The `Time` ADT as a Class {.smaller}
 
-+ Member functions can be defined inline (inside the class body) or outside using `ClassName::method()`.
-+ Accessors (getters) read private data — always `const`. Mutators (setters) modify it and can validate before storing.
+```{.cpp}
+class Time {
+private:
+    int hour = 0;       // default values: every Time starts at 00:00:00
+    int minute = 0;
+    int second = 0;
+public:
+    bool setTime(int h, int m, int s);
+    void advanceSecond();          // same algorithm as the ADT topic
+    void print() const;            // HH:MM:SS
+};
 
-<!-- Slide 99 -->
+bool Time::setTime(int h, int m, int s) {
+    if (h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59)
+        return false;              // reject; keep the old time
+    hour = h;
+    minute = m;
+    second = s;
+    return true;
+}
+```
+
+::: notes
+This is the ADT topic's `Time`, now enforced by the language. `advanceSecond` is the "Preserving a Valid State" code as a member function, and `print` uses `setw(2)` and `setfill('0')`. The complete program is `cpp/time_class.cpp`.
+:::
+
+<!-- Slide 38 -->
+
+---
+
+## The Boundary Holds {.smaller}
+
+```{.cpp}
+Time meeting;                     // 00:00:00
+meeting.setTime(14, 30, 59);
+meeting.advanceSecond();
+meeting.print();                  // 14:31:00
+
+if (!meeting.setTime(83, -12, 0))
+    cout << "Rejected\n";         // meeting is still 14:31:00
+
+// meeting.hour = 83;             // compile error: hour is private
+```
+
++ Compare "Public Members Break the Boundary": the same bad values are now rejected or refused by the compiler.
++ Default values give every object a valid start; validating setters keep it valid.
+
+::: notes
+Tested: the program prints 00:00:00, 14:31:00, Rejected, 14:31:00, and uncommenting the last line gives "error: 'int Time::hour' is private within this context."
+:::
+
+<!-- Slide 39 -->

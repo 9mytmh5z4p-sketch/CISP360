@@ -1,8 +1,7 @@
-// coding_lab_pseudodynamic_starter.cpp -- Coding Lab: A Pseudodynamic Array (Lecture 14.02)
+// coding_exercise_pseudodynamic.cpp -- Coding Exercise: A Pseudodynamic Array (Lecture 14.02)
 //
-// Starter file: the four array functions are already written.
-// Your job is main: validate the length, allocate with new[], call the
-// functions, and release the array with delete[].
+// Part 1 solution: the user chooses the length at runtime; the program allocates
+// exactly that many ints on the heap, uses them, and releases them.
 //
 // Sample run:
 //   How many scores? 4
@@ -28,17 +27,29 @@ int main()
     cout << "How many scores? ";
     cin >> length;
 
-    // TODO 1: Repeat the question until length is 0 or more.
+    while (length < 0)
+    {
+        cout << "Enter zero or more: ";
+        cin >> length;
+    }
 
-    // TODO 2: If length is 0, print "No scores entered." and return 0.
+    if (length == 0)
+    {
+        cout << "No scores entered." << endl;
+        return 0;
+    }
 
-    // TODO 3: Declare int* scores and allocate exactly length ints with new[].
+    int* scores = new int[length];
 
-    // TODO 4: Call readScores, then display, average, and highest
-    //         (see the sample run for the labels).
+    readScores(scores, length);
 
-    // TODO 5: Release the array with delete[] and set scores to nullptr.
+    cout << "Scores: ";
+    display(scores, length);
+    cout << "Average: " << average(scores, length) << endl;
+    cout << "Highest: " << highest(scores, length) << endl;
 
+    delete[] scores;
+    scores = nullptr;
     return 0;
 }
 

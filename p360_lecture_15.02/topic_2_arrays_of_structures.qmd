@@ -1,0 +1,324 @@
+<!-- Topic 2: Arrays of Structures -->
+<!-- Slides 45–65 -->
+
+# Arrays of Structures
+<!-- Slide 45 -->
+
+## How Do We Store Many Employees? {.smaller}
+
++ One `Employee` variable stores one complete record.
++ What should store an entire workforce?
+
+::: notes
+Slides 45–65
+:::
+
+<!-- Slide 46 -->
+
+---
+
+## An Array Can Store User-Defined Types
+
+```cpp
+int scores[5];
+Employee staff[5];      // StructType arrayName[SIZE];
+```
+
++ Every element has the same type: each `staff` element is one complete `Employee`.
+
+<!-- Slide 47 -->
+
+---
+
+## Two Operations, One Expression
+
+```cpp
+staff[i].name
+```
+
+1. `staff[i]` selects one `Employee`.
+2. `.name` selects that employee’s name.
+
+<!-- Slide 48 -->
+
+---
+
+## Initializing the Entire Array
+
+```cpp
+Employee staff[] {
+    {104, "Ana Ruiz", 27.50},
+    {205, "Ben Lee", 31.25},
+    {307, "Cam Wu", 24.75}
+};
+```
+
+<!-- Slide 49 -->
+
+---
+
+## Capacity Versus Logical Size
+
+```cpp
+const int CAPACITY = 100;
+Employee staff[CAPACITY];
+int count = 0;
+```
+
++ `CAPACITY` is the number of available slots.
++ `count` is the number of valid records.
++ Valid records occupy indexes `0` through `count - 1`.
+
+<!-- Slide 50 -->
+
+---
+
+## Default and Partial Initialization
+
+```cpp
+const int CAPACITY = 5;
+
+Employee staff[CAPACITY] {
+    {104, "Ana Ruiz", 27.50},
+    {205, "Ben Lee", 31.25}
+};
+int count = 2;
+```
+
++ The three unused elements are value-initialized: ID `0`, empty name, rate `0.0` (or their default member values, if the structure declares any).
++ `CAPACITY` counts the slots; `count` tracks the valid records.
+
+<!-- Slide 51 -->
+
+---
+
+## Displaying Every Record
+
+```cpp
+for (int i = 0; i < count; i++) {
+    cout << staff[i].employeeID << "  "
+         << staff[i].name << "  $"
+         << staff[i].hourlyRate << '\n';
+}
+```
+
++ Loop to `count`, not `CAPACITY`: the unused slots are not records.
+
+<!-- Slide 52 -->
+
+---
+
+## Reading Records from Input
+
+```cpp
+for (int i = 0; i < count; i++) {   // count validated: 0 to CAPACITY
+    cout << "Employee " << i + 1 << '\n';
+    cout << "ID: ";
+    cin >> staff[i].employeeID;
+    cin.ignore();
+    cout << "Name: ";
+    getline(cin, staff[i].name);
+    cout << "Rate: ";
+    cin >> staff[i].hourlyRate;
+}
+```
+
+<!-- Slide 53 -->
+
+---
+
+## Passing an Array of Structures
+
+```cpp
+void printStaff(const Employee staff[], int size);
+void giveRaises(Employee staff[], int size, double amount);
+```
+
++ Pass the logical size separately.
+
+<!-- Slide 54 -->
+
+---
+
+## Modifying Records in a Function
+
+```cpp
+void giveRaises(Employee staff[], int size,
+                double amount) {
+    for (int i = 0; i < size; i++) {
+        staff[i].hourlyRate += amount;
+    }
+}
+```
+
+<!-- Slide 55 -->
+
+---
+
+## Searching by a Member
+
+```cpp
+int findEmployee(const Employee staff[], int size,
+                 int targetID) {
+    for (int i = 0; i < size; i++) {
+        if (staff[i].employeeID == targetID)
+            return i;
+    }
+    return -1;
+}
+```
+
+<!-- Slide 56 -->
+
+---
+
+## Returning the Matching Index
+
+```cpp
+int position = findEmployee(staff, count, 205);
+
+if (position != -1) {
+    cout << staff[position].name << '\n';
+}
+```
+
++ The index identifies the original record inside the array.
+
+<!-- Slide 57 -->
+
+---
+
+## Updating One Matching Record
+
+```cpp
+int position = findEmployee(staff, count, targetID);
+
+if (position == -1) {
+    cout << "Employee not found\n";
+} else {
+    staff[position].hourlyRate = newRate;
+}
+```
+
+<!-- Slide 58 -->
+
+---
+
+## Finding the Largest Member Value
+
+```cpp
+int highestPaid(const Employee staff[], int size) {
+    int highest = 0;
+
+    for (int i = 1; i < size; i++) {
+        if (staff[i].hourlyRate >
+            staff[highest].hourlyRate)
+            highest = i;
+    }
+    return highest;
+}
+```
+
++ Precondition: `size > 0`.
+
+<!-- Slide 59 -->
+
+---
+
+## Sorting by One Member
+
+```cpp
+for (int end = size - 1; end > 0; end--) {
+    for (int i = 0; i < end; i++) {
+        if (staff[i].hourlyRate >
+            staff[i + 1].hourlyRate) {
+            Employee temp = staff[i];
+            staff[i] = staff[i + 1];
+            staff[i + 1] = temp;
+        }
+    }
+}
+```
+
+<!-- Slide 60 -->
+
+---
+
+## Static Array, Dynamic Array, or `vector`?
+
+| Need | Usual Choice |
+|---|---|
+| Fixed compile-time capacity | Static array with a `count` |
+| Size known only at runtime | `vector<Employee>` |
+| Automatic resizing | `vector<Employee>` |
+| Manual ownership practice | Raw or `unique_ptr` dynamic array |
+
+<!-- Slide 61 -->
+
+---
+
+## Appending a Record
+
+```cpp
+bool addEmployee(Employee staff[], int& count,
+                 int capacity, const Employee& worker) {
+    if (count >= capacity)
+        return false;
+
+    staff[count] = worker;
+    count++;
+    return true;
+}
+```
+
+<!-- Slide 62 -->
+
+---
+
+## Removing a Record
+
+```cpp
+int position = findEmployee(staff, count, targetID);
+
+if (position != -1) {
+    for (int i = position; i < count - 1; i++) {
+        staff[i] = staff[i + 1];
+    }
+    count--;
+}
+```
+
++ Find the record first; shifting the later records left keeps the valid range packed.
+
+<!-- Slide 63 -->
+
+---
+
+## Range-Based Traversal
+
+```cpp
+Employee team[3] {
+    {104, "Ana Ruiz", 27.50},
+    {205, "Ben Lee", 31.25},
+    {307, "Cam Wu", 24.75}
+};
+
+for (const Employee& worker : team) {   // read-only alias
+    cout << worker.name << '\n';
+}
+```
+
++ A range-based `for` visits **every** element, so use it only on a full local array; it ignores `count`.
++ It does not work on an array parameter (a pointer) or a `new[]` array. Use an index loop to `count` there.
+
+<!-- Slide 64 -->
+
+---
+
+## Arrays of Structures Summary
+
++ Index first to select a record; use dot notation to select its member.
++ Search, update, find the largest, sort, append, and remove all work with complete records.
++ Keep capacity and the logical `count` separate, and loop to `count`.
+
+<!-- Slide 65 -->

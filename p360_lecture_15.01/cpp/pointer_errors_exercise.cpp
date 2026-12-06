@@ -1,4 +1,4 @@
-// pointer_errors_lab.cpp -- Coding Lab: Break It (Lecture 15.01, Pointer Errors)
+// pointer_errors_exercise.cpp -- Coding Exercise: Break It (Lecture 15.01, Pointer Errors)
 //
 // This program WORKS: it compiles cleanly and releases every allocation.
 // Make ONE change at a time from the Break It slide, predict what will

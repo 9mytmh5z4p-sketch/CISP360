@@ -1,5 +1,5 @@
-<!-- Topic 0: Smart Pointers (moved from 15.01) -->
-<!-- Slides 4–39 -->
+<!-- Topic 0: Smart Pointers (moved from 15.01; trimmed Dec 6, 2026) -->
+<!-- Slides 4–16 -->
 
 # Smart Pointers
 <!-- Slide 4 -->
@@ -10,7 +10,9 @@
 + Smart pointers make ownership part of an object's automatic lifetime.
 
 ::: notes
-Slides 4–39
+Slides 4–16
+
+This topic was trimmed to the `unique_ptr` core. The cut slides (empty smart pointers, `reset`, `get`, `release`, returning a `unique_ptr`, and the full `shared_ptr` and `weak_ptr` sequence) are in `assets/smart_pointers_cut_slides.md`.
 [Graphic suggestion: a scope closing and a managed allocation being released automatically.]
 :::
 
@@ -18,54 +20,13 @@ Slides 4–39
 
 ---
 
-## Smart Pointers Are Objects
-
-+ A smart pointer stores an address and manages an ownership policy.
-+ Dereference syntax still provides access to the pointed-to object.
-+ The smart-pointer object's lifetime controls its cleanup behavior.
-
-<!-- Slide 6 -->
-
----
-
-## The Smart-Pointer Map
-
-| Type | Ownership model | Default use |
-|---|---|---|
-| `unique_ptr` | One owner | Preferred dynamic ownership |
-| `shared_ptr` | Multiple owners | Genuine shared lifetime |
-| `weak_ptr` | Non-owning observer | Observe shared storage safely |
-
-<!-- Slide 7 -->
-
----
-
-## Required Header
-
-```{.cpp}
-#include <iostream>
-#include <memory>
-#include <utility>
-using namespace std;
-```
-
-+ Smart pointers and their creation helpers are declared in `<memory>`; `move` is declared in `<utility>`.
-
-<!-- Slide 8 -->
-
----
-
 ## What Is RAII?
 
 + Resource Acquisition Is Initialization ties a resource to an object's lifetime.
-+ Construction acquires or receives the resource.
-+ Destruction releases it automatically when the object leaves scope.
++ Construction acquires or receives the resource; destruction releases it automatically when the object leaves scope.
++ A smart pointer is an object that applies RAII to heap memory. Smart pointers live in `#include <memory>`.
 
-::: notes
-[Graphic suggestion: timeline labeled construction, use, scope exit, automatic release.]
-:::
-
-<!-- Slide 9 -->
+<!-- Slide 6 -->
 
 ---
 
@@ -90,56 +51,13 @@ cout << *managed << "\n";
 :::
 :::
 
-<!-- Slide 10 -->
++ The managed version has no `delete` to forget.
+
+<!-- Slide 7 -->
 
 ---
 
-## Empty Smart Pointers
-
-```{.cpp}
-unique_ptr<int> score;
-
-if (score) {
-    cout << *score << "\n";
-}
-
-if (score == nullptr) {
-    cout << "No score\n";
-}
-```
-
-<!-- Slide 11 -->
-
----
-
-## Introducing unique_ptr
-
-```{.cpp}
-unique_ptr<int> score(new int{95});
-```
-
-+ `score` is the sole owner of the dynamic `int`.
-+ Destruction of `score` releases the allocation.
-+ Direct use of `new` is valid here, but a helper is preferred.
-
-<!-- Slide 12 -->
-
----
-
-## Creating with make_unique
-
-```{.cpp}
-unique_ptr<int> score = make_unique<int>(95);
-```
-
-+ `make_unique` creates the object and returns its owner.
-+ The allocation is never exposed as an unowned raw pointer.
-
-<!-- Slide 13 -->
-
----
-
-## Using a unique_ptr
+## Creating and Using a unique_ptr
 
 ```{.cpp}
 unique_ptr<int> score = make_unique<int>(95);
@@ -149,9 +67,10 @@ cout << *score << "\n";
 cout << *score << "\n";
 ```
 
-+ Dereferencing accesses the managed object, not the smart pointer itself.
++ `score` is the sole owner of the dynamic `int`; `make_unique` creates the object and its owner in one step.
++ Dereferencing reaches the managed object, exactly like a raw pointer.
 
-<!-- Slide 14 -->
+<!-- Slide 8 -->
 
 ---
 
@@ -165,386 +84,66 @@ void showScore() {
 ```
 
 ::: notes
-[Graphic suggestion: owner and allocation both disappear at the closing brace.]
+Compare with 15.01's leak slides: there is no path through this function that leaks, because the release is tied to `score`'s lifetime.
 :::
 
-<!-- Slide 15 -->
+<!-- Slide 9 -->
 
 ---
 
-## A Complete unique_ptr Example {.smaller}
+## One Owner: move, Not Copy
 
 ```{.cpp}
-#include <iostream>
-#include <memory>
-using namespace std;
+unique_ptr<int> first = make_unique<int>(42);
 
-int main() {
-    unique_ptr<double> temperature =
-        make_unique<double>(98.6);
+// unique_ptr<int> second = first;   // Error: two owners
+unique_ptr<int> second = move(first);  // ownership transfers
 
-    cout << *temperature << "\n";
-    *temperature = 101.3;
-    cout << *temperature << "\n";
-
-    return 0;
-} // automatic cleanup
+cout << *second << "\n";   // first is now empty
 ```
 
-<!-- Slide 16 -->
-
----
-
-## move Means Ownership Transfer
-
-+ A move transfers a resource instead of duplicating it.
-+ The destination becomes the owner.
-+ The source becomes empty but remains a valid smart-pointer object.
++ The compiler refuses a copy, so double deletion cannot happen. `move` (from `<utility>`) hands ownership to the destination.
++ `first` is now empty: test with `if (first)` before using a smart pointer that may be empty.
 
 ::: notes
-[Graphic suggestion: ownership badge moving from source to destination while one allocation remains.]
+Pause before the move line. Ask which variable should own the allocation afterward, and what `first` holds now (nothing: it is empty but still valid).
 :::
 
-<!-- Slide 17 -->
-
----
-
-## Why Copying Is Disabled
-
-```{.cpp}
-unique_ptr<int> first = make_unique<int>(42);
-
-// unique_ptr<int> second = first;
-// Error: copying would create two unique owners.
-```
-
-+ The compiler prevents a double-ownership state.
-
-<!-- Slide 18 -->
-
----
-
-## Transferring Ownership with move
-
-```{.cpp}
-unique_ptr<int> first = make_unique<int>(42);
-unique_ptr<int> second = move(first);
-
-cout << *second << "\n";
-```
-
-::: notes
-Pause before the move. Ask which variable should own the allocation afterward.
-:::
-
-<!-- Slide 19 -->
-
----
-
-## State After a Move
-
-```{.cpp}
-unique_ptr<int> first = make_unique<int>(42);
-unique_ptr<int> second = move(first);
-
-cout << boolalpha;
-cout << "first owns: " << static_cast<bool>(first) << "\n";
-cout << "second owns: " << static_cast<bool>(second) << "\n";
-```
-
-<!-- Slide 20 -->
+<!-- Slide 10 -->
 
 ---
 
 ## Passing unique_ptr to Functions {.smaller}
 
 ```{.cpp}
-void printValue(const unique_ptr<int>& value);
-void consume(unique_ptr<int> value);
+void printValue(const int& value);      // only uses the int
+void consume(unique_ptr<int> value);    // takes ownership
 
 int main() {
     unique_ptr<int> score = make_unique<int>(95);
-    printValue(score);       // borrow the owner
-    consume(move(score));   // transfer ownership
+    printValue(*score);       // pass the object, not its owner
+    consume(move(score));     // transfer ownership
 }
 ```
 
-+ The parameter style reveals whether ownership stays or moves.
++ A function that only uses the object takes a reference to it (or a raw pointer if it may be empty).
++ Take a `unique_ptr` parameter only when ownership moves into the function.
 
-<!-- Slide 21 -->
-
----
-
-## Returning a unique_ptr {.smaller}
-
-```{.cpp}
-#include <iostream>
-#include <memory>
-using namespace std;
-
-unique_ptr<int> makeScore(int value);
-
-int main() {
-    unique_ptr<int> score = makeScore(95);
-    cout << *score << "\n";
-    return 0;
-}
-
-unique_ptr<int> makeScore(int value) {
-    return make_unique<int>(value);
-}
-```
-
-<!-- Slide 22 -->
+<!-- Slide 11 -->
 
 ---
 
-## Replacing a Managed Object
+## unique_ptr for Arrays
 
 ```{.cpp}
-unique_ptr<int> score = make_unique<int>(80);
-
-score.reset(new int{95});
-cout << *score << "\n";
-
-score.reset(); // release and become empty
-```
-
-+ `reset` releases the previous managed object before taking a new one.
-
-<!-- Slide 23 -->
-
----
-
-## Borrowing the Raw Address
-
-```{.cpp}
-unique_ptr<int> owner = make_unique<int>(95);
-int* observer = owner.get();
-
-cout << *observer << "\n";
-```
-
-+ `get()` does not transfer ownership.
-+ The observer is valid only while the owner keeps the object alive.
-
-<!-- Slide 24 -->
-
----
-
-## Releasing Ownership Manually
-
-```{.cpp}
-unique_ptr<int> owner = make_unique<int>(95);
-int* raw = owner.release();
-
-delete raw;
-raw = nullptr;
-```
-
-+ `release()` returns the address without deleting the object.
-+ Manual cleanup responsibility immediately returns.
-
-<!-- Slide 25 -->
-
----
-
-## Automatic Array Ownership
-
-```{.cpp}
-#include <memory>
-using namespace std;
-
 unique_ptr<int[]> values = make_unique<int[]>(length);
 values[0] = 42;
 ```
 
-The smart pointer releases its array automatically when its lifetime ends.
++ Released automatically with the correct array form; subscripts work as usual.
++ It does **not** store the length or check indexes: track `length` yourself, as in 14.02.
 
-<!-- Slide 26 -->
-
----
-
-## Managed Heap Array {.smaller}
-
-```{.cpp}
-#include <iostream>
-#include <memory>
-using namespace std;
-
-int main()
-{
-    int length;
-    cout << "How many values? ";
-    cin >> length;
-
-    if (length <= 0)
-        return 0;
-
-    unique_ptr<int[]> values = make_unique<int[]>(length);
-    for (int i = 0; i < length; i++)
-        cin >> values[i];
-
-    for (int i = 0; i < length; i++)
-        cout << values[i] << '\n';
-    return 0;
-}
-```
-
-<!-- Slide 27 -->
-
----
-
-## Lifetime Versus Bounds Safety
-
-`unique_ptr<Type[]>` provides:
-
-- Automatic release with the correct array form
-- Exclusive ownership
-- Subscript access
-
-It does not store length or check whether an index is valid.
-
-<!-- Slide 28 -->
-
----
-
-## Introducing shared_ptr
-
-```{.cpp}
-shared_ptr<int> first = make_shared<int>(95);
-shared_ptr<int> second = first;
-```
-
-+ Both smart pointers own the same object.
-+ A reference count records how many shared owners remain.
-
-<!-- Slide 29 -->
-
----
-
-## Creating with make_shared
-
-```{.cpp}
-shared_ptr<double> temperature =
-    make_shared<double>(98.6);
-
-cout << *temperature << "\n";
-cout << temperature.use_count() << "\n";
-```
-
-+ Prefer `make_shared` when shared ownership is required.
-
-<!-- Slide 30 -->
-
----
-
-## Copying Shared Ownership
-
-```{.cpp}
-shared_ptr<int> first = make_shared<int>(95);
-cout << first.use_count() << "\n"; // 1
-
-shared_ptr<int> second = first;
-cout << first.use_count() << "\n"; // 2
-cout << second.use_count() << "\n"; // 2
-```
-
-::: notes
-[Graphic suggestion: two owners pointing to one allocation and one control block labeled count 2.]
-:::
-
-<!-- Slide 31 -->
-
----
-
-## When Shared Storage Is Released
-
-```{.cpp}
-shared_ptr<int> first = make_shared<int>(95);
-
-{
-    shared_ptr<int> second = first;
-    cout << first.use_count() << "\n"; // 2
-}
-
-cout << first.use_count() << "\n"; // 1
-```
-
-+ The allocation is released when the final shared owner is destroyed.
-
-<!-- Slide 32 -->
-
----
-
-## The Cost of Shared Ownership
-
-+ A control block stores ownership information and the reference count.
-+ Copies must update that count.
-+ Use `shared_ptr` only when the design truly requires multiple owners.
-
-<!-- Slide 33 -->
-
----
-
-## Shared-Ownership Cycles
-
-+ Owner A can keep Owner B alive while Owner B keeps Owner A alive.
-+ Neither reference count reaches zero.
-+ The cycle leaks even though every link uses `shared_ptr`.
-
-::: notes
-Keep this conceptual because classes have not yet been developed in depth.
-[Graphic suggestion: two objects joined by circular owning arrows, each count held above zero.]
-:::
-
-<!-- Slide 34 -->
-
----
-
-## Why weak_ptr Exists
-
-+ `weak_ptr` observes an object managed by `shared_ptr`.
-+ Observation does not increase the shared reference count.
-+ A weak link can break an ownership cycle.
-
-::: notes
-[Graphic suggestion: replace one owning arrow in the cycle with a dashed observer arrow.]
-:::
-
-<!-- Slide 35 -->
-
----
-
-## Locking a weak_ptr
-
-```{.cpp}
-shared_ptr<int> owner = make_shared<int>(95);
-weak_ptr<int> observer = owner;
-
-if (shared_ptr<int> access = observer.lock()) {
-    cout << *access << "\n";
-}
-```
-
-+ `lock()` returns temporary shared ownership if the object still exists.
-
-<!-- Slide 36 -->
-
----
-
-## Choosing a Pointer Type
-
-| Need | Prefer |
-|---|---|
-| No dynamic lifetime | Direct object |
-| Temporary guaranteed access | Reference |
-| Nullable non-owning access | Raw pointer |
-| One dynamic owner | `unique_ptr` |
-| Genuine shared ownership | `shared_ptr` |
-| Observe shared storage | `weak_ptr` |
-
-<!-- Slide 37 -->
+<!-- Slide 12 -->
 
 ---
 
@@ -575,14 +174,44 @@ cout << *score << "\n";
 :::
 :::
 
-<!-- Slide 38 -->
+<!-- Slide 13 -->
+
+---
+
+## Shared Ownership, Briefly
+
+```{.cpp}
+shared_ptr<int> first = make_shared<int>(95);
+shared_ptr<int> second = first;      // two owners
+cout << first.use_count() << "\n";  // 2
+```
+
++ `shared_ptr` counts its owners and releases the object when the last one is destroyed.
++ `weak_ptr` observes a `shared_ptr` object without owning it. Use either only when one owner is truly not enough.
+
+<!-- Slide 14 -->
+
+---
+
+## Choosing a Pointer Type
+
+| Need | Prefer |
+|---|---|
+| No dynamic lifetime | Direct object |
+| Temporary guaranteed access | Reference |
+| Nullable non-owning access | Raw pointer |
+| One dynamic owner | `unique_ptr` |
+| Genuine shared ownership | `shared_ptr` |
+| Observe shared storage | `weak_ptr` |
+
+<!-- Slide 15 -->
 
 ---
 
 ## Summary
 
-+ Prefer `unique_ptr` for dynamic ownership and explicit ownership transfer.
-+ Use `shared_ptr` only for genuine shared lifetime.
-+ Use `weak_ptr` to observe shared storage without extending its lifetime.
++ Prefer `unique_ptr` for dynamic ownership: release is automatic, and copying is refused.
++ Transfer ownership with `move`; a function that only uses the object takes a reference to the object.
++ Reach for `shared_ptr` and `weak_ptr` only for genuine shared lifetime.
 
-<!-- Slide 39 -->
+<!-- Slide 16 -->

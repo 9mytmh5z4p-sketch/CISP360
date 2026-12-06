@@ -1,4 +1,4 @@
-// coding_lab_pointers.cpp -- Coding Lab: Pointers and Functions (Lecture 14.01)
+// coding_exercise_pointers.cpp -- Coding Exercise: Pointers and Functions (Lecture 14.01)
 //
 // Part 1 solution: four functions that receive pointers.
 //   showScore   reads through a pointer

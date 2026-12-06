@@ -1,67 +1,50 @@
 <!-- Topic 6: Fill In the Missing Code -->
-<!-- Slides 100–103 -->
+<!-- Slides 40–43 -->
 
 # Fill In the Missing Code
+<!-- Slide 40 -->
 
-<!-- Slide 100 -->
+## Exercise: complete the BankAccount member function {.smaller}
 
----
-
-## Exercise: complete the BankAccount method {.smaller}
-
-+ The `BankAccount` class and `main` are complete — the `printSummary` body is missing.
-+ Fill in lines 33–35 so the program compiles and prints both accounts correctly.
++ Open `cpp/bank_account_fill_in.cpp`. The class and `main` are complete; only the body of `printSummary` is missing.
++ Fill it in where it says `YOUR CODE HERE` so both accounts print. `main` already sets money to two decimal places.
 
 ::: notes
-Slides 100–103
-Students need to write three cout lines using private members directly (they're inside the class) plus one call to getBalance(). About 8 minutes — this is the capstone exercise for the last lecture. Encourage students to notice that printSummary is defined outside the class using ::, and that it can access private members because it's a member function.
+Slides 40–43
+
+About 10 minutes, the last exercise of the semester. Students write three `cout` lines that use the private members `owner` and `balance` directly: `printSummary` is a member function, so it has access. Point out that `deposit` rejects a negative amount and reports it with `false`, which `main` checks. Solution: `cpp/bank_account_solution.cpp`.
 :::
 
-<!-- Slide 101 -->
+<!-- Slide 41 -->
 
 ---
 
 ## The code {.smaller}
 
 ```{.cpp}
-#include <iostream>
-#include <string>
-using namespace std;
-
 class BankAccount {
 private:
-    string owner;
+    string owner = "Unknown";
     double balance = 0.0;
 public:
-    void   setOwner(string name)   { owner = name; }
-    void   setBalance(double amt)  { balance = amt; }
-    string getOwner()  const       { return owner; }
-    double getBalance() const      { return balance; }
-    void   deposit(double amt)     { balance += amt; }
+    void   setOwner(string name) { if (!name.empty()) owner = name; }
+    bool   deposit(double amount);      // rejects amounts <= 0
+    string getOwner() const      { return owner; }
+    double getBalance() const    { return balance; }
     void   printSummary() const;
 };
 
 void BankAccount::printSummary() const {
-    // === YOUR CODE HERE (lines 33–35) ===
-    // Print: "Account: [owner]"
-    // Print: "Balance: $[balance]"
-    // Print: "After $500 deposit: $[balance + 500]"
-    // =====================================
-}
-
-int main() {
-    BankAccount a, b;
-    a.setOwner("Alice");   a.setBalance(1200.00);
-    b.setOwner("Bob");     b.setBalance(850.50);
-
-    a.printSummary();
-    cout << "\n";
-    b.printSummary();
-    return 0;
+    // === YOUR CODE HERE ===
+    // Print: Account: [owner]
+    // Print: Balance: $[balance]
+    // Print: After a $500 deposit: $[balance + 500]
 }
 ```
 
-<!-- Slide 102 -->
++ `main` gives Alice $1200.00 and Bob $850.50, then tries a deposit of -40.00, which is rejected.
+
+<!-- Slide 42 -->
 
 ---
 
@@ -69,24 +52,26 @@ int main() {
 
 ```{.cpp}
 void BankAccount::printSummary() const {
-    cout << "Account: "          << owner             << "\n";
-    cout << "Balance: $"         << balance           << "\n";
-    cout << "After $500 deposit: $" << balance + 500  << "\n";
+    cout << "Account: " << owner << endl;
+    cout << "Balance: $" << balance << endl;
+    cout << "After a $500 deposit: $" << balance + 500 << endl;
 }
 ```
 
-::: notes
-Output for Alice:
+```text
+Deposit rejected: amount must be positive
+
 Account: Alice
-Balance: $1200
-After $500 deposit: $1700
+Balance: $1200.00
+After a $500 deposit: $1700.00
 
-Output for Bob:
 Account: Bob
-Balance: $850.5
-After $500 deposit: $1350.5
+Balance: $850.50
+After a $500 deposit: $1350.50
+```
 
-Key points to discuss: (1) printSummary accesses private members owner and balance directly — it's a member function, so it has access. (2) The :: tells the compiler this belongs to BankAccount. (3) const after the signature means this method promises not to modify any members.
+::: notes
+Discuss: (1) `printSummary` reads private members directly because it is a member function. (2) The `::` says it belongs to `BankAccount`. (3) `const` promises it changes nothing; try adding `balance = 0;` inside it and read the compile error. The last line only displays `balance + 500`; it does not deposit anything.
 :::
 
-<!-- Slide 103 -->
+<!-- Slide 43 -->

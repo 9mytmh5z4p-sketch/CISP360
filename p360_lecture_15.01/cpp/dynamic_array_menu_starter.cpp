@@ -1,4 +1,4 @@
-// dynamic_array_menu_starter.cpp -- Coding Lab: A Real Dynamic Array (Lecture 15.01)
+// dynamic_array_menu_starter.cpp -- Coding Exercise: A Real Dynamic Array (Lecture 15.01)
 //
 // Starter file: getChoice and getScore (input validation) are written for you.
 // You write main's menu and the five other functions. Each array function

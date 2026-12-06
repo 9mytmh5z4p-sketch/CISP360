@@ -1,29 +1,20 @@
-<!-- Topic 4: Abstract Data Types — Part 1 -->
-<!-- Slides 42–70 -->
+<!-- Topic 0b: Abstract Data Types -->
+<!-- Slides 4–21 -->
 
-# Abstract Data Types — Part 1
-<!-- Slide 42 -->
+# Abstract Data Types
+<!-- Slide 4 -->
 
 ## What Have We Really Been Building? {.smaller}
 
 + Are structures only grouped variables, or are they the beginning of a new programming vocabulary?
 
 ::: notes
-Slides 42–70
+Slides 4–21
+
+Sized Dec 6 for a 75-minute class at about one minute per slide. The remaining ADT slides are in the appendix ("Abstract Data Types — More"); four near-duplicates were cut and saved in `assets/cut_slides.md`.
 :::
 
-<!-- Slide 43 -->
-
----
-
-## A Type Answers Two Questions
-
-1. What values can exist?
-2. What operations can be performed on those values?
-
-+ Representation is one possible way to support those answers.
-
-<!-- Slide 44 -->
+<!-- Slide 5 -->
 
 ---
 
@@ -33,18 +24,7 @@ Slides 42–70
 + Its definition emphasizes observable behavior rather than one implementation.
 + “Abstract” means deliberately focused, not vague.
 
-<!-- Slide 45 -->
-
----
-
-## ADT Is Not C++ Syntax
-
-+ `struct` and `class` are C++ language mechanisms.
-+ Arrays and vectors are storage mechanisms.
-+ An ADT is a design description that can have multiple implementations.
-+ A data structure implements storage; an ADT specifies behavior.
-
-<!-- Slide 46 -->
+<!-- Slide 6 -->
 
 ---
 
@@ -56,7 +36,7 @@ Slides 42–70
 | Required inputs | Algorithms |
 | Results and failure behavior | Supporting data structures |
 
-<!-- Slide 47 -->
+<!-- Slide 7 -->
 
 ---
 
@@ -70,7 +50,7 @@ printTime(meeting);
 
 + Client code asks for operations without managing the algorithm itself.
 
-<!-- Slide 48 -->
+<!-- Slide 8 -->
 
 ---
 
@@ -78,9 +58,9 @@ printTime(meeting);
 
 ```cpp
 struct Time {
-    int hour;
-    int minute;
-    int second;
+    int hour = 0;
+    int minute = 0;
+    int second = 0;
 };
 
 void advanceSecond(Time& time);
@@ -88,7 +68,7 @@ void advanceSecond(Time& time);
 
 + The implementer chooses storage and preserves valid transitions.
 
-<!-- Slide 49 -->
+<!-- Slide 9 -->
 
 ---
 
@@ -98,7 +78,7 @@ void advanceSecond(Time& time);
 + Operations create, inspect, display, compare, and advance times.
 + Every operation must leave the value valid.
 
-<!-- Slide 50 -->
+<!-- Slide 10 -->
 
 ---
 
@@ -112,7 +92,7 @@ struct Time {
 };
 ```
 
-<!-- Slide 51 -->
+<!-- Slide 11 -->
 
 ---
 
@@ -127,7 +107,7 @@ void printTime(const Time& time);
 
 + Related function names form an informal interface.
 
-<!-- Slide 52 -->
+<!-- Slide 12 -->
 
 ---
 
@@ -137,7 +117,7 @@ void printTime(const Time& time);
 + A **precondition** must hold before an operation begins.
 + A **postcondition** states what the operation guarantees afterward.
 
-<!-- Slide 53 -->
+<!-- Slide 13 -->
 
 ---
 
@@ -157,7 +137,7 @@ void advanceSecond(Time& time) {
 }
 ```
 
-<!-- Slide 54 -->
+<!-- Slide 14 -->
 
 ---
 
@@ -171,7 +151,7 @@ struct Time {
 
 + Which client statements should need to change if the operations remain stable?
 
-<!-- Slide 55 -->
+<!-- Slide 15 -->
 
 ---
 
@@ -181,37 +161,37 @@ struct Time {
 + Implementers can improve storage or algorithms behind those operations.
 + Direct member access makes representation changes spread through the program.
 
-<!-- Slide 56 -->
+<!-- Slide 16 -->
 
 ---
 
-## A Stack as an ADT
+## Kinds of Operations
 
-+ `push` adds one value to the top.
-+ `pop` removes the top value.
-+ `top` observes the top value.
-+ `isEmpty` reports whether a top value exists.
++ **Creators** produce new valid values.
++ **Observers** report information without changing a value.
++ **Modifiers** replace one valid state with another.
 
-<!-- Slide 57 -->
+<!-- Slide 17 -->
 
 ---
 
-## Same ADT, Different Implementations
+## The Contract Includes Failure Behavior
 
-```cpp
-struct ArrayStack {
-    int values[100];
-    int size;
-};
++ What happens when `pop` is called on an empty stack?
++ What happens when `makeTime` receives hour 99?
++ Rejecting, reporting, or substituting a value are different contracts.
 
-struct VectorStack {
-    vector<int> values;
-};
-```
+<!-- Slide 18 -->
 
-+ Both can provide the same stack behavior.
+---
 
-<!-- Slide 58 -->
+## A Contract for `makeTime`
+
++ Preconditions: the supplied hour, minute, and second are in range.
++ Postcondition: the returned `Time` represents exactly those values.
++ Failure behavior must be chosen and documented.
+
+<!-- Slide 19 -->
 
 ---
 
@@ -226,99 +206,7 @@ meeting.minute = -12;
 
 + Client code can bypass every validating operation.
 
-<!-- Slide 59 -->
-
----
-
-## Free Functions Cannot Enforce Exclusive Access
-
-+ Free functions can encourage correct transitions.
-+ Public structure members remain directly writable.
-+ Documentation describes the boundary but cannot enforce it.
-
-<!-- Slide 60 -->
-
----
-
-## What We Can Do Before Classes
-
-+ Give operations clear names and contracts.
-+ Validate proposed state transitions.
-+ Minimize direct member access in client code.
-+ State invariants beside the type definition.
-
-<!-- Slide 61 -->
-
----
-
-## The Exposed-State Problem
-
-+ A public structure cannot prevent clients from bypassing its operations.
-+ Part 1 can describe the boundary but cannot enforce it.
-
-<!-- Slide 62 -->
-
----
-
-## “Abstract” Does Not Mean Vague
-
-+ Abstraction keeps the details needed to use a value correctly.
-+ It postpones details that clients do not need.
-+ The interface must still specify precise behavior.
-
-<!-- Slide 63 -->
-
----
-
-## Data Structure Versus ADT
-
-| Data Structure | Abstract Data Type |
-|---|---|
-| Organizes stored data | Specifies values and behavior |
-| Array or vector | Stack or queue |
-| Implementation choice | Client-facing contract |
-
-<!-- Slide 64 -->
-
----
-
-## You Already Use ADTs
-
-+ `string` provides text operations without exposing its character storage strategy.
-+ `vector` provides indexed, resizable sequence behavior.
-+ Streams provide formatted input and output without exposing device details.
-
-<!-- Slide 65 -->
-
----
-
-## Kinds of Operations
-
-+ **Creators** produce new valid values.
-+ **Observers** report information without changing a value.
-+ **Modifiers** replace one valid state with another.
-
-<!-- Slide 66 -->
-
----
-
-## The Contract Includes Failure Behavior
-
-+ What happens when `pop` is called on an empty stack?
-+ What happens when `makeTime` receives hour 99?
-+ Rejecting, reporting, or substituting a value are different contracts.
-
-<!-- Slide 67 -->
-
----
-
-## A Contract for `makeTime`
-
-+ Preconditions: the supplied hour, minute, and second are in range.
-+ Postcondition: the returned `Time` represents exactly those values.
-+ Failure behavior must be chosen and documented.
-
-<!-- Slide 68 -->
+<!-- Slide 20 -->
 
 ---
 
@@ -326,21 +214,11 @@ meeting.minute = -12;
 
 + Private representation
 + Controlled public operations
-+ Automatic initialization
++ A valid starting state from default member values, kept valid by setters that reject bad values
 + A language-enforced abstraction boundary
 
 ::: notes
-ADT Part 2 in 16.01 begins from this exposed-state problem.
+This is where the class topics later today pick up: the `Time` ADT returns as a class near the end of the lecture. Constructors are another way to guarantee a starting state; they are not taught this semester, so the class slides use default member values.
 :::
 
-<!-- Slide 69 -->
-
----
-
-## ADT Part 1 Summary
-
-+ An ADT is defined by its values, operations, and contracts.
-+ Structures and free functions can model an ADT but cannot enforce its boundary.
-+ ADT Part 2 will use classes to protect representation and valid state.
-
-<!-- Slide 70 -->
+<!-- Slide 21 -->

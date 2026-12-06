@@ -1,23 +1,21 @@
 <!-- Topic 2: Introduction to Classes -->
-<!-- Slides 80–86 -->
+<!-- Slides 26–32 -->
 
 # Introduction to Classes
-
-<!-- Slide 80 -->
-
----
+<!-- Slide 26 -->
 
 ## A struct that knows how to act {.smaller}
 
-+ A `class` is like a `struct` — it groups related data under one type name.
-+ The key differences: class members are **private by default**, and a class can contain *functions* alongside its data.
++ A `class` groups related data and functions under one type name, just as a `struct` can.
++ The one difference in C++: class members are **private by default**, and struct members are public by default.
 
 ::: notes
-Slides 80–86
-Students know struct from 16.01. Class is the next step: same composite type concept, but with access control and member functions built in. The private-by-default rule is the single most important structural difference to hammer.
+Slides 26–32
+
+Students know `struct` from 15.02. Structures can hold member functions too; the language difference is only the default access. By convention, a struct is used for plain records and a class for a type that protects its data.
 :::
 
-<!-- Slide 81 -->
+<!-- Slide 27 -->
 
 ---
 
@@ -28,8 +26,8 @@ Students know struct from 16.01. Class is the next step: same composite type con
 ```{.cpp}
 class Point {
 private:
-    int x;
-    int y;
+    int x = 0;    // default values:
+    int y = 0;    // every Point starts valid
 
 public:
     void setX(int val);
@@ -52,37 +50,34 @@ public:
 Walk through each labeled part deliberately. The private/public split is the new concept relative to struct. Convention: data goes in private; functions external code needs go in public.
 :::
 
-<!-- Slide 82 -->
+<!-- Slide 28 -->
 
 ---
 
-## Visibility Modifiers {.smaller}
+## Access Specifiers {.smaller}
 
 ```{.cpp}
 Point p;
 
-p.x = 10;       // compile error — x is private
-p.setX(10);     // OK — setX() is public
+p.x = 10;       // compile error: x is private
+p.setX(10);     // OK: setX() is public
 ```
 
-+ **Access modifiers** determine what parts of the object are visible from the outside — `private` hides members from all outside code; `public` exposes them.
++ **Access specifiers** decide what outside code can reach: `private` hides a member from all code outside the class; `public` exposes it.
 
 ::: notes
-Private means the outside world cannot read or write that member directly. Public methods are the controlled interface. This is encapsulation: the object decides how its data is accessed. Struct members are public by default — that's the only syntactic difference between struct and class in C++.
+Private means the outside world cannot read or write that member directly. Public member functions are the controlled interface. This is encapsulation: the object decides how its data is accessed.
 :::
 
-<!-- Slide 83 -->
-
----
-
-## {background-image="images/access.png" background-size="contain" background-position="center" background-repeat="no-repeat"}
-
-<!-- Slide 84 -->
+<!-- Slide 29 -->
 
 ---
 
 ## A complete example {.smaller}
 
+:::: {.columns}
+
+::: {.column width="62%"}
 ```{.cpp}
 #include <iostream>
 using namespace std;
@@ -92,31 +87,83 @@ private:
     int x = 15;
     int y = 33;
 public:
-    void Print() {
-        cout << "Object is located at " << x << ", " << y << "\n";
+    void print() {
+        cout << "Object is located at "
+             << x << ", " << y << "\n";
     }
 };
 
 int main() {
     Point widget1;
-    widget1.Print();   // Object is located at 15, 33
+    widget1.print();
     return 0;
 }
 ```
-
-::: notes
-Copy and run.
-Modify: 1) private and public and rerun. Discuss classes private by default.
-2) change class to struct and rerun. Discuss structs public by default.
 :::
 
-<!-- Slide 85 -->
+::: {.column width="38%"}
+Run it, then try:
+
+1. Delete the `public:` line and rerun. What error appears, and why?
+2. Put `public:` back, then change `class` to `struct` and delete both labels. Why does it compile now?
+:::
+
+::::
+
+::: notes
+Output: Object is located at 15, 33. Change 1 fails because class members are private by default; change 2 compiles because struct members are public by default. The `= 15` and `= 33` are default member values, the same idea as 15.02's structures, and the way every object here gets a valid start.
+:::
+
+<!-- Slide 30 -->
 
 ---
 
-## Summary {.smaller}
+## Three decisions before you write a class {.smaller}
 
-+ A class groups data (`private`) and behavior (`public`) under one type name.
-+ Outside code interacts only through the public interface — the class controls its own data.
++ What **data** does this type need? — becomes the private members.
++ What **operations** should it support? — becomes the public member functions.
++ What should be **visible** to outside code and what should stay hidden? — the public/private split.
 
-<!-- Slide 86 -->
+::: notes
+Think like a designer: data becomes private members, operations become public member functions, and the public/private split decides what outside code can reach.
+:::
+
+<!-- Slide 31 -->
+
+---
+
+## Objects interacting {.smaller}
+
+```{.cpp}
+class Book {
+private:
+    string title = "Untitled";
+public:
+    void setTitle(string t)  { if (!t.empty()) title = t; }
+    string getTitle() const  { return title; }
+};
+
+class Library {
+private:
+    static const int CAPACITY = 10;
+    Book books[CAPACITY];
+    int  count = 0;
+public:
+    bool addBook(const Book& b) {
+        if (count == CAPACITY) return false;   // full: refuse
+        books[count] = b;
+        count++;
+        return true;
+    }
+    void showBooks() const {
+        for (int i = 0; i < count; i++)
+            cout << "- " << books[i].getTitle() << "\n";
+    }
+};
+```
+
+::: notes
+One class uses another as a building block: `Library` stores `Book` objects and calls `getTitle()` on each. Both classes keep their data private, and `addBook` refuses an eleventh book and says so with `false`, the failure-behavior contract from the ADT topic.
+:::
+
+<!-- Slide 32 -->

@@ -1,12 +1,13 @@
 # Last Time
 
 ::: {.incremental}
-+ **Coding Lab: A Real Dynamic Array**
++ **Coding Exercise: A Real Dynamic Array**
 + **Pointer Errors, Memory Leaks, and Dangling Pointers**
++ **Coding Exercise: Break the Pointers**
 :::
 
 ::: notes
-Recall the dynamic array students built by hand, and how raw pointers fail: leaks, dangling pointers, double deletes. Today opens with smart pointers, which make that cleanup automatic, before moving on to structures.
+Recall the dynamic array students built by hand, how raw pointers fail (leaks, dangling pointers, double deletes), and the break-the-pointers exercise that produced each failure on purpose. Today opens with smart pointers, which make that cleanup automatic, before moving on to structures.
 :::
 
 <!-- Slide 2 -->
@@ -15,6 +16,7 @@ Recall the dynamic array students built by hand, and how raw pointers fail: leak
 
 - Smart Pointers
 - Structures
+- Arrays of Structures
 
 ::: notes
 
@@ -24,28 +26,30 @@ Recall the dynamic array students built by hand, and how raw pointers fail: leak
 
 {{< include topic_0_smart_pointers.qmd >}}
 {{< include topic_1_structures.qmd >}}
-{{< include topic_1x_coding_lab.qmd >}}
+{{< include topic_2_arrays_of_structures.qmd >}}
+{{< include topic_2x_coding_exercise.qmd >}}
 
 # Key Takeaways
 
-- `unique_ptr` makes single ownership automatic; shared ownership requires deliberate use of `shared_ptr` and `weak_ptr`.
+- `unique_ptr` makes single ownership automatic; `move` transfers it, and a function that only uses the object takes a reference to it.
 - `unique_ptr<Type[]>` manages a heap array's lifetime; `vector` is normally the safer resizable sequence.
 - Structures define complete record types from related members.
 - A structure's members are reached with `.` on a variable and `->` on a pointer; default member values protect every new record.
+- Pass a structure by `const&` to read it and by `&` to change it; pass by value only when the function needs its own copy.
+- Arrays of structures keep each record intact through searching, sorting, and display, replacing fragile parallel arrays.
 
-<!-- Slide 76 -->
+<!-- Slide 71 -->
 
 # Next Time
 
-- Arrays of Structures
-- Abstract Data Types — Part 1
-- Object-Oriented Programming and Introduction to Classes
+- Abstract Data Types
+- Object-Oriented Programming
 
-<!-- Slide 77 -->
+<!-- Slide 72 -->
 
 # Appendix
 
-<!-- Slide 78 -->
+<!-- Slide 73 -->
 
 ---
 
@@ -55,7 +59,7 @@ Recall the dynamic array students built by hand, and how raw pointers fail: leak
 - Transfer `unique_ptr` ownership explicitly with `move`.
 - Use `shared_ptr` only when multiple owners are part of the design.
 
-<!-- Slide 79 -->
+<!-- Slide 74 -->
 
 ---
 
@@ -63,9 +67,9 @@ Recall the dynamic array students built by hand, and how raw pointers fail: leak
 
 - Dereferencing an empty or moved-from smart pointer
 - Copying a `unique_ptr` instead of transferring it with `move`
-- Using `release()` without immediately establishing a new owner
+- Passing a `unique_ptr` to a function that only needs the object
 
-<!-- Slide 80 -->
+<!-- Slide 75 -->
 
 ---
 
@@ -81,17 +85,17 @@ cout << *second << "\n";
 cout << boolalpha << static_cast<bool>(first) << "\n";
 ```
 
-<!-- Slide 81 -->
+<!-- Slide 76 -->
 
 ---
 
 ## Smart Pointers: Practice Problems
 
 1. Rewrite a raw scalar allocation using `make_unique`.
-2. Trace two `shared_ptr` copies and record the count after each scope ends.
+2. Rewrite a function that takes `const unique_ptr<int>&` so it takes `const int&` instead.
 3. Choose an ownership type for three short program designs.
 
-<!-- Slide 82 -->
+<!-- Slide 77 -->
 
 ---
 
@@ -99,10 +103,10 @@ cout << boolalpha << static_cast<bool>(first) << "\n";
 
 - C++ RAII unique_ptr ownership
 - C++ move unique_ptr function parameter
-- C++ shared_ptr reference count weak_ptr cycle
-- C++ smart pointer custom deleter
+- C++ shared_ptr reference count
+- C++ when to pass unique_ptr to a function
 
-<!-- Slide 83 -->
+<!-- Slide 78 -->
 
 ---
 
@@ -110,9 +114,9 @@ cout << boolalpha << static_cast<bool>(first) << "\n";
 
 - What guarantee does `unique_ptr` add that a raw pointer lacks?
 - When is shared ownership genuinely necessary?
-- Why must `weak_ptr` be locked before access?
+- Why does copying a `unique_ptr` fail to compile?
 
-<!-- Slide 84 -->
+<!-- Slide 79 -->
 
 ---
 
@@ -123,7 +127,7 @@ cout << boolalpha << static_cast<bool>(first) << "\n";
 - Use default member initializers for safe starting values.
 - Pass read-only records by `const` reference.
 
-<!-- Slide 85 -->
+<!-- Slide 80 -->
 
 ---
 
@@ -134,7 +138,7 @@ cout << boolalpha << static_cast<bool>(first) << "\n";
 - Assuming aggregate values map by name rather than declaration order
 - Passing a large read-only record by value accidentally
 
-<!-- Slide 86 -->
+<!-- Slide 81 -->
 
 ---
 
@@ -146,7 +150,7 @@ struct Date { int month = 1; int day = 1; int year = 2000; };
 struct Book { string title; string author; double price = 0.0; };
 ```
 
-<!-- Slide 87 -->
+<!-- Slide 82 -->
 
 ---
 
@@ -157,7 +161,7 @@ struct Book { string title; string author; double price = 0.0; };
 3. Add a nested `Date` member representing the last restock date.
 4. Compare the sizes of two equivalent structures with different member orders.
 
-<!-- Slide 88 -->
+<!-- Slide 83 -->
 
 ---
 
@@ -169,7 +173,7 @@ struct Book { string title; string author; double price = 0.0; };
 - C++ pointer to struct arrow operator
 - C++ pass struct by const reference
 
-<!-- Slide 89 -->
+<!-- Slide 84 -->
 
 ---
 
@@ -179,4 +183,374 @@ struct Book { string title; string author; double price = 0.0; };
 - Which members determine whether two records represent the same entity?
 - Why can member order affect both initialization and memory layout?
 
+<!-- Slide 85 -->
+
+---
+
+## Structures — More: How Much Memory Does a Structure Use?
+
+```cpp
+struct Sample {
+    char code;
+    int reading;
+};
+
+cout << sizeof(char) + sizeof(int) << '\n';
+cout << sizeof(Sample) << '\n';
+```
+
++ Predict both outputs before running the program.
+
+<!-- Slide 86 -->
+
+---
+
+## Structures — More: Padding and Alignment
+
++ Members may need addresses aligned for efficient access.
++ The compiler may insert unused padding bytes.
++ `sizeof(StructType)` includes padding.
++ Member order can change the structure’s size.
+
+<!-- Slide 87 -->
+
+---
+
+## Arrays of Structures: Good Practices
+
+- Keep capacity and logical size as separate values.
+- Search by stable identifiers rather than display names.
+- Swap or shift complete records instead of coordinating individual members.
+- Use `const Employee&` in range-based loops that only read.
+
+<!-- Slide 88 -->
+
+---
+
+## Arrays of Structures: Common Mistakes
+
+- Writing `staff.name[i]` instead of `staff[i].name`
+- Traversing to capacity when only `count` records are valid
+- Tracking a maximum value but losing the record index
+- Updating `count` before confirming an append or removal succeeded
+
+<!-- Slide 89 -->
+
+---
+
+## Arrays of Structures: More Examples
+
+```cpp
+struct City {
+    string name;
+    int population;
+};
+
+City cities[] {
+    {"Sacramento", 526384},
+    {"Roseville", 154817}
+};
+```
+
 <!-- Slide 90 -->
+
+---
+
+## Arrays of Structures: Practice Problems
+
+1. Find the least expensive product in an inventory array.
+2. Sort students by grade while keeping names attached.
+3. Remove a record by ID while preserving a packed valid range.
+4. Resize a dynamic array of records and append one new record.
+
+<!-- Slide 91 -->
+
+---
+
+## Arrays of Structures: AI Search Terms
+
+- C++ array of structs
+- C++ search array of records
+- C++ sort structs by member
+- C++ logical size versus capacity
+- C++ range for const reference struct
+
+<!-- Slide 92 -->
+
+---
+
+## Arrays of Structures: Questions for Reflection
+
+- Why is an index often more useful than a copied search result?
+- What invariant does a packed pseudodynamic record array maintain?
+- When would `vector<Employee>` be preferable to a dynamic array?
+
+<!-- Slide 93 -->
+
+---
+
+## Arrays of Structures — More: Generic Syntax
+
+```cpp
+StructType arrayName[SIZE];
+```
+
++ `StructType` determines the members in every element.
++ `SIZE` determines the fixed capacity.
+
+<!-- Slide 94 -->
+
+---
+
+## Arrays of Structures — More: Declaring an Employee Array
+
+```cpp
+const int SIZE = 5;
+Employee staff[SIZE];
+```
+
+<!-- Slide 95 -->
+
+---
+
+## Arrays of Structures — More: What Does This Expression Select?
+
+```cpp
+staff
+staff[i]
+staff[i].hourlyRate
+```
+
++ The entire array
++ One complete record
++ One member of one record
+
+<!-- Slide 96 -->
+
+---
+
+## Arrays of Structures — More: Names and `getline` Inside a Record Loop
+
+```cpp
+cin >> staff[i].employeeID;
+cin.ignore(1000, '\n');
+getline(cin, staff[i].name);
+cin >> staff[i].hourlyRate;
+```
+
++ Remove the pending newline before reading a full name.
+
+<!-- Slide 97 -->
+
+---
+
+## Arrays of Structures — More: Printing Records in a Function
+
+```cpp
+void printStaff(const Employee staff[], int size) {
+    for (int i = 0; i < size; i++) {
+        cout << staff[i].employeeID << "  "
+             << staff[i].name << "  $"
+             << staff[i].hourlyRate << '\n';
+    }
+}
+```
+
+<!-- Slide 98 -->
+
+---
+
+## Arrays of Structures — More: Why Track the Index?
+
++ The largest rate belongs to a complete employee record.
++ The index preserves access to the employee’s ID, name, and rate.
++ The invariant: `highest` identifies the best record seen so far.
+
+<!-- Slide 99 -->
+
+---
+
+## Arrays of Structures — More: Swapping Complete Records
+
+```cpp
+Employee temp = staff[left];
+staff[left] = staff[right];
+staff[right] = temp;
+```
+
++ Every member moves with its record.
+
+<!-- Slide 100 -->
+
+---
+
+## Arrays of Structures — More: Sorting by Another Member
+
+```cpp
+if (staff[i].name > staff[i + 1].name) {
+    Employee temp = staff[i];
+    staff[i] = staff[i + 1];
+    staff[i + 1] = temp;
+}
+```
+
++ The comparison chooses the ordering; the swap moves whole records.
+
+<!-- Slide 101 -->
+
+---
+
+## Arrays of Structures — More: Parallel Arrays Versus Record Arrays
+
+```cpp
+int employeeIDs[SIZE];
+string names[SIZE];
+double rates[SIZE];
+
+Employee staff[SIZE];
+```
+
++ Parallel arrays depend on a shared-index invariant.
++ A record array makes that relationship explicit.
+
+<!-- Slide 102 -->
+
+---
+
+## Arrays of Structures — More: Dynamic Arrays of Structures
+
+```cpp
+int size;
+cin >> size;
+
+Employee* staff = new Employee[size];
+
+// Use staff[0] through staff[size - 1].
+
+delete[] staff;
+staff = nullptr;
+```
+
+<!-- Slide 103 -->
+
+---
+
+## Arrays of Structures — More: Smart Ownership of a Record Array
+
+```cpp
+#include <memory>
+
+unique_ptr<Employee[]> staff =
+    make_unique<Employee[]>(size);
+
+staff[0].name = "Ana Ruiz";
+```
+
++ Smart ownership manages lifetime, not logical size.
+
+<!-- Slide 104 -->
+
+---
+
+## Arrays of Structures — More: Resizing Moves Complete Records
+
+```cpp
+Employee* larger = new Employee[newSize];
+
+for (int i = 0; i < oldSize; i++)
+    larger[i] = staff[i];
+
+delete[] staff;
+staff = larger;
+larger = nullptr;
+```
+
+<!-- Slide 105 -->
+
+---
+
+## Arrays of Structures — More: Writing Records to a File
+
+```cpp
+#include <fstream>
+
+bool saveStaff(const Employee staff[], int count,
+               const string& filename) {
+    ofstream output(filename);
+    if (!output)
+        return false;              // the file did not open
+    for (int i = 0; i < count; i++) {
+        output << staff[i].employeeID << '\t'
+               << staff[i].name << '\t'
+               << staff[i].hourlyRate << '\n';
+    }
+    return true;
+}
+```
+
+<!-- Slide 106 -->
+
+---
+
+## Arrays of Structures — More: Reading Records from a File
+
+```cpp
+ifstream input(filename);       // #include <fstream>
+int count = 0;
+
+while (input && count < CAPACITY &&
+       input >> staff[count].employeeID) {
+    input.ignore();
+    getline(input, staff[count].name, '\t');
+    if (input >> staff[count].hourlyRate)
+        count++;                // count only a complete record
+}
+```
+
+<!-- Slide 107 -->
+
+---
+
+## Arrays of Structures — More: Employee Directory Operations
+
+```cpp
+int findEmployee(const Employee staff[], int size,
+                 int targetID);
+void printStaff(const Employee staff[], int size);
+bool addEmployee(Employee staff[], int& count,
+                 int capacity, const Employee& worker);
+bool removeEmployee(Employee staff[], int& count,
+                    int targetID);
+```
+
++ Small functions coordinate one shared record array.
+
+<!-- Slide 108 -->
+
+---
+
+## Arrays of Structures — More: Pointer View of an Element
+
+```cpp
+cout << staff[i].name << '\n';
+cout << (staff + i)->name << '\n';
+```
+
++ Both expressions select the same member.
++ Subscript notation is normally clearer.
+
+<!-- Slide 109 -->
+
+---
+
+## Arrays of Structures — More: Counting Static Elements with `sizeof`
+
+```cpp
+Employee staff[5];
+int size = sizeof(staff) / sizeof(staff[0]);
+```
+
++ This works only where `staff` is still an array.
++ An array parameter has already converted to a pointer.
+
+<!-- Slide 110 -->
