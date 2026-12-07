@@ -339,8 +339,15 @@ giveRaise(worker);
 cout << worker.hourlyRate << '\n';
 ```
 
+**Predict:** what prints?
+
+::: {.fragment}
+- `27.5`: the raise is lost. Passing by value copies the whole structure, so `giveRaise` changes its copy, and the copy disappears when the function returns.
+- To change the caller's record, pass by reference (two slides ahead).
+:::
+
 ::: notes
-Trace the independent parameter copy.
+This slide shows the mistake on purpose. Take predictions first; many students expect 29.5. Then trace it: `main`'s `worker` and the parameter `worker` are two separate records that happen to share a name. "Modifying through a Reference" is the fix.
 :::
 
 <!-- Slide 34 -->
@@ -372,8 +379,16 @@ void giveRaise(Employee& worker, double amount) {
 
 Employee worker {104, "Ana Ruiz", 27.50};
 giveRaise(worker, 2.00);
-cout << worker.hourlyRate << '\n';
+cout << worker.hourlyRate << '\n';   // 29.5
 ```
+
+- The `&` makes `worker` a reference: another name for the caller's `Employee`, not a copy.
+- The raise changes Ana's record in `main`, so this prints `29.5`. The only difference from the by-value version is one `&`.
+- Use `&` when the function's job is to change the caller's structure; use `const&` when it only reads it.
+
+::: notes
+Put this side by side with "Passing a Structure by Value": same function body, same call, but `Employee&` instead of `Employee`. Ask what changed in memory: no copy is made, so the function and `main` work on the same record. A reference is also cheaper than copying a whole structure, which is why read-only functions use `const Employee&`.
+:::
 
 <!-- Slide 36 -->
 
@@ -442,17 +457,27 @@ cout << student.scores[1] << '\n';
 
 ---
 
-## Pointers to Structures
+## Pointers to Structures {.smaller}
 
 ```cpp
 Employee worker {104, "Ana Ruiz", 27.50};
 Employee* workerPtr = &worker;
 
 cout << (*workerPtr).name << '\n';
-cout << workerPtr->name << '\n';
+cout << workerPtr->name << '\n';     // same member, easier to read
 
 workerPtr->hourlyRate += 2.00;
 ```
+
+Why point to a structure?
+
+- **Dynamic records:** `new Employee` (or `make_unique<Employee>()`) gives you a pointer, so heap records are always reached through one.
+- **"No record" is possible:** a pointer can be `nullptr`, so a search can return the matching employee's address or `nullptr` for "not found."
+- **Select one record among many:** a pointer such as `current` can move from record to record without copying any of them.
+
+::: notes
+`->` is shorthand for `(*ptr).`: dereference, then select the member. The parentheses matter, because `*workerPtr.name` means `*(workerPtr.name)` and does not compile. The three reasons tie back to earlier lectures: dynamic memory (14.02) and smart pointers (today), nullable returns (14.01's `findValue`), and pointer traversal. Only a reference or a value is needed when a function just reads or changes one record that always exists.
+:::
 
 <!-- Slide 40 -->
 
